@@ -64,3 +64,9 @@ Confirm who vetoes and answers first, what to do with fewer than three eligible 
 With **Opponent judges** enabled, the answering side speaks before tapping Reveal. Both clocks freeze after elapsed time is charged. The opposing side checks the visible answer and selects Correct to switch sides or Incorrect to keep the answering side and deduct three seconds. Either decision advances the question. Pass still skips directly. Resolve disputes aloud before confirming. Even the final answer waits for a verdict. An expired clock ends play immediately.
 
 This shared-screen mode relies on trust. The idle team rests in three-team events. The default referee flow retains its automatic 500 ms reveal.
+
+## Lobby and recovery defaults
+
+A single duel can use four players and an event can use six. Each player occupies one slot and owns at most one text pack. The player's number follows them through swaps. Each submission counts as a separate pack even if titles match. The draw always includes selected built-ins in its candidate pool. With the playing-teams filter enabled, submissions from the idle pair sit out. Setup checks each fixture has at least three eligible packs.
+
+Reload offers a local save. Running clocks resume paused. A confirmed automatic reveal advances once on recovery. A pending opponent verdict stays frozen. A saved match cannot score twice.

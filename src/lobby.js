@@ -21,8 +21,8 @@ export function ready(players, count) {
 export function renderLobby(root, draft, teams, T, refresh, validate) {
   const players = draft.lobby;
   const count = teams.length * 2;
-  root.innerHTML = `<summary>${T("玩家與分隊", "Player lobby")} · ${players.length} / ${count}</summary>
- <p>${T("每隊兩人。選擇另一個位置即可交換，或留空使用隊名。", "Add two players per team, or leave empty. Choose a slot to swap places.")}</p>
+  root.innerHTML = `<summary>${T("玩家、分隊與投稿", "Player lobby & topics")} · ${players.length} / ${count}</summary>
+ <p>${T("每隊兩人。選擇位置互換。每人可新增一個主題，輸入答案時請其他玩家避開。", "Add two players per team. Choose a slot to swap. Each player can add one topic while the others look away.")}</p>
  <div class="slots"></div><div class="row"><button id="addPlayer">${T("新增玩家", "Add player")}</button>
  <button id="shuffle">${T("隨機分隊", "Shuffle teams")}</button></div>`;
   const redraw = () => {
@@ -79,7 +79,7 @@ export function renderLobby(root, draft, teams, T, refresh, validate) {
     );
     remove.onclick = () => {
       if (
-        player.pack &&
+        (player.pack || player.edit) &&
         !confirm(
           T("同時移除玩家及主題？", "Remove this player and their topic?"),
         )

@@ -75,6 +75,13 @@ function validate() {
     draft.players.forEach(
       (_, i) => ($("players" + i).value = roster(draft.lobby, i)),
     );
+  const currentNames = teamNames();
+  document.querySelectorAll(".slot select").forEach((select) =>
+    Array.from(select.options).forEach((option, i) => {
+      option.textContent =
+        (currentNames[Math.floor(i / 2)] || "—") + " · " + ((i % 2) + 1);
+    }),
+  );
   const matches = draft.event
     ? createEvent(teamNames()).fixtures
     : [{ sides: [0, 1] }];
@@ -96,7 +103,7 @@ function validate() {
         );
   const names = teamNames();
   const distinct =
-    !draft.event || new Set(names.map((n) => n.toLowerCase())).size === 3;
+    new Set(names.map((n) => n.toLowerCase())).size === names.length;
   const complete = ready(draft.lobby, names.length);
   const valid =
     complete &&
@@ -109,7 +116,7 @@ function validate() {
         "Add two named players per team or remove all players.",
       )
     : !distinct
-      ? T("三隊名稱須不同。", "Use three different team names.")
+      ? T("隊名須不同。", "Use different team names.")
       : valid
         ? ""
         : T(
@@ -131,11 +138,12 @@ function setupScreen() {
        _,
        i,
      ) => `<label>${["▲", "◆", "●"][i]} ${T("隊名", "Side")} ${i + 1}<input required maxlength="32" id="side${i}"></label>
- ${draft.event ? `<label>${T("隊員（選填）", "Players (optional)")}<input maxlength="64" id="players${i}"></label>` : ""}`,
+ ${draft.event ? `<label>${draft.lobby.length ? T("已分配隊員", "Assigned pair") : T("隊員備註（選填）", "Roster note (optional)")}<input maxlength="64" id="players${i}"></label>` : ""}`,
    )
    .join("")}
  <label>${T("每方秒數", "Seconds per side")}<input type="number" required min="1" max="999" id="seconds"></label></div>
  <details id="lobby"></details>
+ <p class="privacy">${T("進度與答案儲存在此瀏覽器。重新載入後選擇「捨棄」即可清除。", "Progress and answers stay in this browser. Reload and choose Discard to clear them.")}</p>
  <label class="judging"><input id="opponent" type="checkbox" ${draft.opponent ? "checked" : ""}> ${T("由對手判定 · 揭曉後暫停計時，直到對手確認", "Opponent judges · Reveal stops both clocks until confirmed")}</label>
  <div role="alert" id="fieldsError"></div>
  <fieldset><legend>${T("可抽選的主題", "Eligible topics")}</legend>
@@ -306,7 +314,8 @@ function render() {
  <div class="row">${veto.topics
    .map((p) => {
      const i = library(draft).indexOf(p);
-     return `<button class="pick" ${veto.remaining.has(p) ? "" : "disabled"} data-pack="${i}" data-action="veto"><span>${["⚑", "×", "Aa"][i] ?? "?"}</span>${literal(T(...p[0]))}</button>`;
+     const owner = draft.lobby.find((player) => player.pack === p);
+     return `<button class="pick" ${veto.remaining.has(p) ? "" : "disabled"} data-pack="${i}" data-action="veto"><span>${["⚑", "×", "Aa"][i] ?? "✦"}</span>${literal(T(...p[0]))}${owner ? `<small>${literal(owner.name + " · " + owner.id)}</small>` : ""}</button>`;
    })
    .join("")}</div>`;
     const sides = tournament?.current.sides ?? [0, 1];
@@ -450,9 +459,16 @@ const actions = {
   },
   toggleLanguage() {
     const open = $("lobby")?.open;
+    const editors = Array.from(
+      document.querySelectorAll(".editor"),
+      (el) => el.open,
+    );
     en = !en;
     render();
     if (open) $("lobby").open = true;
+    document
+      .querySelectorAll(".editor")
+      .forEach((el, i) => (el.open = editors[i]));
   },
   setup() {
     started = true;
@@ -486,6 +502,18 @@ const actions = {
     else render();
   },
   flags() {
+    if (
+      draft.lobby.length &&
+      !confirm(
+        T(
+          "清除玩家與投稿並開始國旗快玩？",
+          "Clear the lobby and submitted topics for Quick flags?",
+        ),
+      )
+    )
+      return;
+    draft.players = ["", "", ""];
+    draft.third = "ORBIT";
     draft.activeOnly = false;
     draft.lobby = [];
     draft.opponent = false;
