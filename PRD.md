@@ -1,0 +1,33 @@
+# Rally product requirements
+
+Rally is a working title for a bilingual, in-person trivia game. A group shares a screen, answers aloud and takes turns against another side. Organisers can play with ready-made packs or build an event around the things their friends know.
+
+## Confirmed product decisions
+
+| Area | Requirement |
+| --- | --- |
+| Audience | A publicly available web app for groups, with in-person play first. The development repository remains private. |
+| Setup | Let organisers choose participants, team count, team size, matchups and whose topics can enter a draw. Offer compatible options with defaults. |
+| Competition | Two sides per duel, regardless of the number of entrants in the event. See [game rules](GAME_RULES.md). |
+| Content | Provide common topics such as fruits, vegetables and flags. Let players suggest a topic by name, upload their own pack or select an existing pack. |
+| Hosting | Dedicated host, rotating referee and self-adjudication. Players can play without a dedicated host. |
+| Languages | Traditional Chinese and English at launch. |
+| Visual identity | [Showtime](DESIGN.md) for live play. |
+| Business model | Freemium. No agreed prices, quotas or paid features yet. |
+
+## Reference event
+
+Six friends each submit a topic before choosing a teammate. Three pairs play A vs B, B vs C and C vs A. An idle player may temporarily help one side. Preserve the link from each topic to its submitter when teams form. This is one playable configuration. Two pairs playing one duel should work too, with no idle team.
+
+## Baseline at handoff
+
+The repository runs a single-screen prototype with two fixed sides, one operator, three sample packs (flags, arithmetic and missing letters), two languages and a duel result. It opens on flags. Topics opens a three-way veto. Reload resets the session. No accounts, device sync, persistent packs, tournaments or payments are implemented.
+
+## Proposed delivery order
+
+1. **Configurable local duel.** Replace fixed names and roster values. Select eligible topics, draw three and play through to a result. Preserve today's sample game as a quick start.
+2. **Local event.** Add a lobby, team assignment, matchup reveal, lifelines, referee assignment, next match and standings. Play the reference event without re-entering names or losing prior results.
+3. **Content creation.** Make packs reusable across events. Review suggested titles, select existing content or import questions and images. Preview answers before play. Resolve storage, moderation and asset rights before sharing packs.
+4. **Connected play.** Explore optional phones for joining, private referee controls and player actions. Decide on persistence and identity before selecting a backend.
+
+These milestones are proposals. The first slice succeeds when a group can complete a duel in either language without editing code, changing devices or opening developer tools. Verify at least one two-team game and one event with an idle team. Track tournament scoring, hosting disputes and draw exceptions in [game rules](GAME_RULES.md). Account requirements, remote play, voice recognition and AI-generated content remain undecided.
