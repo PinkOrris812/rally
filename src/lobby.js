@@ -1,3 +1,4 @@
+import { packEditor } from "./topics.js";
 export function shuffle(players, random = Math.random) {
   for (let i = players.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
@@ -33,7 +34,7 @@ export function renderLobby(root, draft, teams, T, refresh, validate) {
   add.onclick = () => {
     players.push({ id: draft.nextId++, name: "" });
     redraw();
-    document.querySelector("#lobby .slot:last-child input").focus();
+    document.querySelector("#lobby .slot:last-child > input").focus();
   };
   const mix = root.querySelector("#shuffle");
   mix.disabled = players.length !== count;
@@ -77,9 +78,17 @@ export function renderLobby(root, draft, teams, T, refresh, validate) {
       T("移除玩家", "Remove player") + " " + player.id,
     );
     remove.onclick = () => {
+      if (
+        player.pack &&
+        !confirm(
+          T("同時移除玩家及主題？", "Remove this player and their topic?"),
+        )
+      )
+        return;
       players.splice(i, 1);
       redraw();
     };
+    row.append(packEditor(player, T, redraw));
     root.querySelector(".slots").append(row);
   });
 }
