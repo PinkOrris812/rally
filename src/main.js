@@ -1,3 +1,4 @@
+import { eligible } from "./topics.js";
 import { ready, renderLobby, roster } from "./lobby.js";
 import { createEvent } from "./event.js";
 import { packs } from "./packs.js";
@@ -20,6 +21,7 @@ let tournament,
   board = false;
 const draft = {
   lobby: [],
+  activeOnly: false,
   nextId: 1,
   event: false,
   opponent: false,
@@ -56,18 +58,44 @@ function reset(pack = duel.pack) {
   render();
 }
 
+function library() {
+  return packs.concat(draft.lobby.filter((p) => p.pack).map((p) => p.pack));
+}
+// Bind all player-authored content after building the trusted layout.
+const literals = [];
+function literal(value) {
+  return `<bdi data-literal="${literals.push(value) - 1}"></bdi>`;
+}
+function bindText() {
+  document
+    .querySelectorAll("[data-literal]")
+    .forEach((el) => (el.textContent = literals[el.dataset.literal]));
+  literals.length = 0;
+}
 function validate() {
   if (draft.event && draft.lobby.length)
     draft.players.forEach(
       (_, i) => ($("players" + i).value = roster(draft.lobby, i)),
     );
-  const enough = draft.eligible.size >= 3;
-  $("topicsError").textContent = enough
-    ? ""
-    : T(
-        "請至少選擇三個不同的主題才能抽題。",
-        "Select at least three different topics to draw.",
-      );
+  const matches = draft.event
+    ? createEvent(teamNames()).fixtures
+    : [{ sides: [0, 1] }];
+  const counts = matches.map(({ sides }) => eligible(draft, sides).length);
+  $("counts").textContent =
+    T("每場可選主題 · ", "Topics per match · ") + counts.join(" / ");
+  const enough =
+    counts.every((n) => n >= 3) && !draft.lobby.some((p) => p.edit);
+  $("topicsError").textContent = draft.lobby.some((p) => p.edit)
+    ? T(
+        "請儲存或移除未完成的主題。",
+        "Save or remove unfinished topics in Player lobby.",
+      )
+    : enough
+      ? ""
+      : T(
+          "請至少選擇三個不同的主題才能抽題。",
+          "Select at least three different topics to draw.",
+        );
   const names = teamNames();
   const distinct =
     !draft.event || new Set(names.map((n) => n.toLowerCase())).size === 3;
@@ -114,6 +142,8 @@ function setupScreen() {
  <div role="alert" id="fieldsError"></div>
  <fieldset><legend>${T("可抽選的主題", "Eligible topics")}</legend>
  ${packs.map((pack, i) => `<label><input type="checkbox" data-pack="${i}" ${draft.eligible.has(pack) ? "checked" : ""}> ${T(...pack[0])}</label>`).join("")}
+ <label><input type="checkbox" id="activeOnly" ${draft.activeOnly ? "checked" : ""}>${T("只用出賽隊員的投稿", "Playing teams’ submissions only")}</label>
+ <div id="counts"></div>
  <div role="alert" id="topicsError"></div></fieldset>
  ${draft.event && draft.opponent ? T("每隊對戰兩次，由對手判定。", "Each team plays twice. Opponents judge.") : draft.event ? T("每隊對戰兩次，輪流擔任裁判。", "Each team plays twice and referees once.") : T("第一隊先淘汰主題並先答題。", "Side 1 vetoes first and answers first.")}
  </div>`;
@@ -140,7 +170,16 @@ function setupScreen() {
   validate();
 }
 $("stage").addEventListener("input", ({ target }) => {
-  if (!setup || target.closest("#lobby")) return;
+  if (!setup) return;
+  if (target.closest("#lobby")) {
+    validate();
+    return;
+  }
+  if (target.id === "activeOnly") {
+    draft.activeOnly = target.checked;
+    validate();
+    return;
+  }
   if (target.id === "opponent") draft.opponent = target.checked;
   else if (target.type === "checkbox") {
     const pack = packs[target.dataset.pack];
@@ -184,7 +223,7 @@ function showBoard() {
      const [a, b] = match.sides;
      const result = results[i];
      return `<li class="${match === current ? "up" : ""}">
- <small>${i + 1} · ${result ? T(...result.topic) : match === current ? T("下一場", "UP NEXT") : T("待賽", "LATER")}</small>
+ <small>${i + 1} · ${result ? literal(T(...result.topic)) : match === current ? T("下一場", "UP NEXT") : T("待賽", "LATER")}</small>
  <strong>${label(a)} × ${label(b)}</strong>
  ${result ? `${result.time.map((ms) => (ms / 1000).toFixed(2)).join(" / ")} s · ${result.winner === null ? T("平手", "Draw") : label(match.sides[result.winner]) + T(" 勝", " wins")}` : draft.opponent ? T("休息 · ", "Resting · ") + label(match.referee) : T("裁判 · ", "Referee · ") + label(match.referee)}</li>`;
    })
@@ -207,6 +246,7 @@ function showBoard() {
   $("actions").innerHTML = current
     ? btn(T("抽出三個主題", "Draw three topics"), "draw", "primary")
     : btn(T("再辦一場", "New event"), "setup", "primary");
+  bindText();
   $("status").textContent = title;
 }
 function render() {
@@ -225,10 +265,26 @@ function render() {
     h = `<small>${name(0)} · ${name(1)}</small><h1>${name(veto.turn)}${T("，請淘汰一個主題", ", veto one topic")}</h1>
  <div class="row">${veto.topics
    .map((p) => {
-     const i = packs.indexOf(p);
-     return `<button class="pick" ${veto.remaining.has(p) ? "" : "disabled"} data-pack="${i}" data-action="veto"><span>${["⚑", "×", "Aa"][i] ?? "?"}</span>${T(...p[0])}</button>`;
+     const i = library().indexOf(p);
+     return `<button class="pick" ${veto.remaining.has(p) ? "" : "disabled"} data-pack="${i}" data-action="veto"><span>${["⚑", "×", "Aa"][i] ?? "?"}</span>${literal(T(...p[0]))}</button>`;
    })
    .join("")}</div>`;
+    const sides = tournament?.current.sides ?? [0, 1];
+    const line = sides
+      .map(
+        (id, i) =>
+          name(i) +
+          " " +
+          literal(
+            draft.lobby.length
+              ? roster(draft.lobby, id)
+              : draft.event
+                ? draft.players[id]
+                : "",
+          ),
+      )
+      .join(" × ");
+    h = `<div class="matchup">${line}</div>` + h;
     f = T(
       "雙方各淘汰一次，剩下的主題就是本場題目。",
       "One veto each. Play the remaining topic.",
@@ -241,10 +297,22 @@ function render() {
       : btn(T("再玩一次", "Play again"), "reset", "primary");
   } else {
     const [clue, zh, english] = questions[index];
-    h = `<small>${T(...pack[0]).toUpperCase()} · ${index + 1} / ${questions.length}</small>
+    h = `<small>${literal(T(...pack[0]).toUpperCase())} · ${index + 1} / ${questions.length}</small>
  <h1>${phase === "review" ? name(1 - duel.team) + T("，答案正確嗎？", ", was that correct?") : T(...pack[1])}</h1><article>${side(0)}
- <div class="card">${pack === packs[0] ? `<img alt="" src="${clue}.svg">` : clue}
- ${phase === "show" || phase === "review" ? `<div class="answer">${phase === "show" ? "✓ " : ""}${T(zh, english ?? zh)}</div>` : ""}</div>${side(1)}</article>`;
+ <div class="card ${packs.includes(pack) ? "" : "written"}">${pack === packs[0] ? `<img alt="" src="${clue}.svg">` : literal(clue)}
+ ${phase === "show" || phase === "review" ? `<div class="answer">${phase === "show" ? "✓ " : ""}${literal(T(zh, english ?? zh))}</div>` : ""}</div>${side(1)}</article>`;
+    if (phase === "ready") {
+      const judge = draft.opponent
+        ? T(
+            "由對手判定，作答後按揭曉。",
+            "Opponent judges. Answer aloud, then reveal.",
+          )
+        : tournament
+          ? T("裁判 · ", "Referee · ") +
+            literal(tournament.teams[tournament.current.referee].name)
+          : T("裁判按答對或跳過。", "Referee selects Correct or Pass.");
+      h += `<div class="matchup">${name(0)}${T(" 先答 · ", " opens · ")}${judge}</div>`;
+    }
     f =
       phase === "run"
         ? btn(T("暫停", "Pause"), "pause") +
@@ -267,6 +335,7 @@ function render() {
   }
   $("stage").innerHTML = h;
   $("actions").innerHTML = f;
+  bindText();
   document
     .querySelectorAll("[data-side]")
     .forEach((el) => (el.textContent = duel.names[el.dataset.side]));
@@ -345,17 +414,20 @@ const actions = {
   draw() {
     if (setup && !validate()) return;
     board = false;
-    veto = createVeto(drawTopics(draft.eligible));
+    veto = createVeto(
+      drawTopics(eligible(draft, tournament?.current.sides ?? [0, 1])),
+    );
     setup = false;
     duel = configuredDuel(duel.pack);
     render();
   },
   veto(button) {
-    const survivor = veto.remove(packs[button.dataset.pack]);
+    const survivor = veto.remove(library()[button.dataset.pack]);
     if (survivor) reset(survivor);
     else render();
   },
   flags() {
+    draft.activeOnly = false;
     draft.lobby = [];
     draft.opponent = false;
     draft.event = false;
