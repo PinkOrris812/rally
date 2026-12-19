@@ -33,13 +33,13 @@ These defaults describe existing code and can change.
 
 | Event | Behaviour |
 | --- | --- |
-| Start | ATLAS goes first. Each side has 45 seconds. NOVA goes second. |
-| Selection | All three packs are always offered. ATLAS vetoes first. The default flags duel bypasses selection. |
+| Start | Side 1 answers first. Names default to ATLAS and NOVA. Each side starts with 45 seconds unless the organiser chooses another duration. |
+| Selection | Draw three distinct eligible packs at random. Fewer than three blocks the draw with an explanation. Side 1 vetoes first, then side 2. The default flags duel bypasses selection. |
 | Incorrect guess | No button press. The active clock continues. |
 | Pass | Subtract three seconds, clamp to zero and keep the same side for the next question if play continues. |
 | Pause | Account for elapsed time first. Resume from the stored balance. Hiding the tab pauses a running clock. |
 | Final answer | Complete the reveal before announcing the result. Equal raw balances produce a draw. |
-| Reset | Cancel pending reveal, restore both clocks and return to the first question. |
+| Reset | Cancel pending reveal, restore both configured clocks and return to the first question. |
 
 ## Regression examples
 
