@@ -532,3 +532,40 @@ caption {
 .multi ~ fieldset {
   margin-block: 8px;
 }
+.setup details {
+  margin-top: 14px;
+  border: 1px solid #ffffff42;
+  border-radius: 12px;
+  padding: 12px;
+}
+summary {
+  font-weight: bold;
+  color: var(--a);
+  cursor: pointer;
+}
+.setup details button {
+  padding: 10px;
+}
+.slot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+  margin: 10px 0;
+}
+.slot input,
+select,
+textarea,
+.editor input {
+  min-width: 0;
+  background: #101633;
+  color: white;
+  border: 1px solid #ffffff66;
+  padding: 10px;
+  border-radius: 8px;
+  font: inherit;
+  width: 100%;
+}
+.setup input:disabled {
+  opacity: 0.75;
+}
