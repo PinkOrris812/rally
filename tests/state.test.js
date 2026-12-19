@@ -57,3 +57,44 @@ test("timeout takes precedence over input and penalties clamp at zero", () => {
     assert.deepEqual(d.time, [0, 45000]);
   }
 });
+
+test("opponent review holds both clocks until a single verdict", () => {
+  const d = createDuel(packs[1].slice(0, 5), {
+    names: ["One", "Two"],
+    seconds: 10,
+    opponent: true,
+  });
+  d.play(0);
+  d.judge(true, 100);
+  d.reveal(1250);
+  d.tick(60000);
+  d.finishReveal(60001);
+  d.judge(false, 60002);
+  assert.equal(d.phase, "review");
+  assert.deepEqual(d.time, [8750, 10000]);
+  d.confirm(true, 70000);
+  d.confirm(false, 70001);
+  assert.equal(d.team, 1);
+  assert.equal(d.index, 1);
+  d.reveal(72000);
+  d.confirm(false, 90000);
+  assert.deepEqual(d.time, [8750, 5000]);
+  assert.equal(d.team, 1);
+  d.reveal(91000);
+  assert.equal(d.phase, "review");
+  d.confirm(true, 95000);
+  assert.equal(d.phase, "end");
+  assert.equal(d.winner, 0);
+});
+test("late reveals cannot rescue a timeout", () => {
+  const d = createDuel(packs[0], {
+    names: ["A", "B"],
+    seconds: 1,
+    opponent: true,
+  });
+  d.play(0);
+  d.reveal(1000);
+  d.confirm(true, 2000);
+  assert.equal(d.phase, "end");
+  assert.equal(d.winner, 1);
+});

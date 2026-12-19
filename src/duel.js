@@ -27,7 +27,10 @@ export function createVeto(topics) {
 }
 
 // Times are monotonic milliseconds. The caller owns scheduling and rendering.
-export function createDuel(pack, { names, seconds } = defaults) {
+export function createDuel(
+  pack,
+  { names, seconds, opponent = false } = defaults,
+) {
   const questions = pack.slice(2);
   const duration = seconds * 1000;
   const time = [duration, duration];
@@ -47,18 +50,20 @@ export function createDuel(pack, { names, seconds } = defaults) {
     last = now;
     if (!time[team]) phase = "end";
   }
-  function advance(now) {
+  function advance(now, correct) {
+    if (!correct) time[team] = Math.max(0, time[team] - penalty * 1000);
     if (!time[team] || index + 1 === questions.length) {
       phase = "end";
       return;
     }
-    if (phase === "show") team = 1 - team;
+    if (correct) team = 1 - team;
     index++;
     last = now;
     phase = "run";
   }
 
   return {
+    opponent,
     pack,
     names,
     duration,
@@ -85,15 +90,23 @@ export function createDuel(pack, { names, seconds } = defaults) {
     judge(correct, now) {
       tick(now);
       if (phase !== "run") return;
+      if (correct && opponent) return;
       if (correct) {
         phase = "show";
         return;
       }
-      time[team] = Math.max(0, time[team] - penalty * 1000);
-      advance(now);
+      advance(now, false);
+    },
+    reveal(now) {
+      if (!opponent) return;
+      tick(now);
+      if (phase === "run") phase = "review";
+    },
+    confirm(correct, now) {
+      if (phase === "review") advance(now, correct);
     },
     finishReveal(now) {
-      if (phase === "show") advance(now);
+      if (phase === "show") advance(now, true);
     },
   };
 }
