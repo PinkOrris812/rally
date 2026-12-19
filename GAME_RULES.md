@@ -49,6 +49,12 @@ These defaults describe existing code and can change.
 - Reset during the reveal must prevent a delayed turn change. Switching language must preserve the current question, clocks and turn.
 - A vetoed topic cannot be selected again in the same draw.
 
-## Decisions before tournament implementation
+## Local event prototype
+
+Teams play A vs B, B vs C and C vs A. The first listed team vetoes and answers first. The idle team referees using the shared controls. Player lists are labels only. Each fixture starts a fresh topic draw from the same eligible pool. Topics and questions can repeat.
+
+Only Record result advances the schedule. The board counts wins, draws and losses in descending order of wins, retaining setup order for equal wins. No points or tie-breaks apply.
+
+## Decisions before expanded tournament play
 
 Confirm who vetoes and answers first, what to do with fewer than three eligible topics, whether discarded topics return, repeated questions, and how to resolve equal times in elimination matches. Choose event scoring and tie-breakers separately from duel results. A three-way circular tie is possible even if every duel has a winner.

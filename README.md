@@ -21,9 +21,16 @@ Select EN or 繁中. Start immediately with flags or open Setup to configure a d
 
 Players answer aloud. One operator clicks Correct or Pass. Only the active clock runs. Correct reveals the answer for 500 ms before switching sides. Pass costs 3 seconds and keeps the same side. The higher remaining time wins when questions run out. Ties display as draws. Reloading resets the session.
 
+## Three-team event
+
+Choose **Setup → Three-team event**. Enter distinct team names and optionally list each team's players in the adjacent field. Choose **View fixtures** to see the schedule and the idle team assigned to referee each match.
+
+Draw and veto topics before each duel. At the result, **Reset** replays the unrecorded match. **Record result** saves it to the in-memory standings and moves to the next fixture. After three matches the board shows all scores. Leaving through Setup asks before clearing results. Reloading clears the event.
+
 ## Development
 
 - src/main.js handles the screen, controls and browser scheduling.
+- src/event.js schedules the three fixtures and tracks results.
 - src/duel.js handles draws, vetoes and clock transitions using monotonic milliseconds. tests/state.test.js exercises the rules directly.
 - src/packs.js contains three sample packs. Keep entries trusted static content until user input is safely rendered.
 - src/style.css contains the Showtime theme.
@@ -33,4 +40,4 @@ Players answer aloud. One operator clicks Correct or Pass. Only the active clock
 
 ## Product scope
 
-The demo supports one local two-side duel. The 45-second starting clock and 3-second penalty are prototype defaults. Planned work includes configurable rosters, topic ownership, user packs, tournament scheduling, redraw and player borrowing, dedicated hosts, rotating referees and self-adjudication. Accounts, billing and device sync are outside this initial scaffold.
+The demo supports single duels and three-team events. The 45-second starting clock and 3-second penalty are prototype defaults. Planned work includes individual player assignment, topic ownership, user packs, custom schedules, redraw and player borrowing, dedicated hosts and self-adjudication. Accounts, billing and device sync are outside this initial scaffold.

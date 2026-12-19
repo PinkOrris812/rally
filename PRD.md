@@ -21,12 +21,12 @@ Six friends each submit a topic before choosing a teammate. Three pairs play A v
 
 ## Baseline at handoff
 
-The repository runs a single-screen prototype with two named sides with a configurable clock, one operator, three sample packs (flags, arithmetic and missing letters), two languages and a duel result. It opens on flags. Setup lets the organiser select eligible packs and draw three for alternating vetoes. All three samples are needed for a valid draw. Reload resets the session. No accounts, device sync, persistent packs, tournaments or payments are implemented.
+The repository runs a single-screen prototype with two named sides with a configurable clock, one operator, three sample packs (flags, arithmetic and missing letters), two languages and a duel result. It opens on flags. Setup lets the organiser select eligible packs and draw three for alternating vetoes. All three samples are needed for a valid draw. Reload resets the session. No accounts, device sync, persistent packs, saved events or payments are implemented.
 
 ## Proposed delivery order
 
 1. **Configurable local duel.** Implemented for two side names, shared starting duration, eligible topics, draw, vetoes and result. Flags remains the quick start. Individual rosters belong to event setup.
-2. **Local event.** Add a lobby, team assignment, matchup reveal, lifelines, referee assignment, next match and standings. Play the reference event without re-entering names or losing prior results.
+2. **Local event.** Three-team fixtures, optional roster labels, rotating referee teams, match history and standings are available locally. Individual assignments, submission ownership and lifelines remain open.
 3. **Content creation.** Make packs reusable across events. Review suggested titles, select existing content or import questions and images. Preview answers before play. Resolve storage, moderation and asset rights before sharing packs.
 4. **Connected play.** Explore optional phones for joining, private referee controls and player actions. Decide on persistence and identity before selecting a backend.
 
