@@ -61,6 +61,8 @@ export function packEditor(player, T, redraw) {
     redraw();
   };
   remove.onclick = () => {
+    if (player.pack && !confirm(T("移除此主題？", "Remove this topic?")))
+      return;
     delete player.pack;
     delete player.edit;
     redraw();

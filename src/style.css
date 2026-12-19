@@ -610,3 +610,28 @@ textarea,
 #counts {
   color: var(--a);
 }
+.privacy {
+  font-size: 13px;
+  line-height: 1.4;
+  color: #c6c9ea;
+}
+.pick small {
+  display: block;
+  margin-top: 10px;
+  letter-spacing: 0;
+}
+#storage {
+  color: #ffcf72;
+  padding: 6px;
+}
+@media (max-width: 680px) {
+  .pick span {
+    margin-bottom: 6px;
+  }
+  .matchup {
+    font-size: 13px;
+  }
+  .slot .editor {
+    grid-column: 1/-1;
+  }
+}
