@@ -30,6 +30,7 @@ export function createVeto(topics) {
 export function createDuel(
   pack,
   { names, seconds, opponent = false } = defaults,
+  saved,
 ) {
   const questions = pack.slice(2);
   const duration = seconds * 1000;
@@ -62,6 +63,29 @@ export function createDuel(
     phase = "run";
   }
 
+  if (saved) {
+    if (
+      !Number.isInteger(seconds) ||
+      seconds < 1 ||
+      seconds > 999 ||
+      ![0, 1].includes(saved.team) ||
+      !Number.isInteger(saved.index) ||
+      !questions[saved.index] ||
+      saved.time.length !== 2 ||
+      !saved.time.every(
+        (ms) => Number.isFinite(ms) && ms >= 0 && ms <= duration,
+      ) ||
+      !["ready", "run", "paused", "show", "review", "end"].includes(saved.phase)
+    )
+      throw Error("Invalid duel");
+    phase = saved.phase;
+    team = saved.team;
+    index = saved.index;
+    time.splice(0, 2, ...saved.time);
+    // A timed reveal already has a verdict. Complete it once before pausing.
+    if (phase === "show") advance(0, true);
+    if (phase === "run") phase = "paused";
+  }
   return {
     opponent,
     pack,

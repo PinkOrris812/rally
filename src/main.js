@@ -1,3 +1,4 @@
+import { encode, decode, key, library } from "./save.js";
 import { eligible } from "./topics.js";
 import { ready, renderLobby, roster } from "./lobby.js";
 import { createEvent } from "./event.js";
@@ -19,7 +20,7 @@ let en = false,
   delay;
 let tournament,
   board = false;
-const draft = {
+let draft = {
   lobby: [],
   activeOnly: false,
   nextId: 1,
@@ -58,9 +59,6 @@ function reset(pack = duel.pack) {
   render();
 }
 
-function library() {
-  return packs.concat(draft.lobby.filter((p) => p.pack).map((p) => p.pack));
-}
 // Bind all player-authored content after building the trusted layout.
 const literals = [];
 function literal(value) {
@@ -249,7 +247,49 @@ function showBoard() {
   bindText();
   $("status").textContent = title;
 }
+let pending,
+  storageFailed = false,
+  started = false;
+const initialDraft = draft;
+function save() {
+  if (typeof window === "undefined" || pending || !started || storageFailed)
+    return;
+  try {
+    localStorage.setItem(
+      key,
+      encode({ draft, en, setup, board, tournament, veto, duel }),
+    );
+  } catch {
+    storageFailed = true;
+    warn();
+  }
+}
+function warn() {
+  let notice = $("storage");
+  if (!notice) {
+    notice = document.createElement("div");
+    notice.id = "storage";
+    document.querySelector("header").after(notice);
+  }
+  notice.textContent = T(
+    "無法在此瀏覽器儲存進度。",
+    "Progress cannot be saved in this browser.",
+  );
+}
 function render() {
+  if (storageFailed) warn();
+  if (pending) {
+    document.documentElement.lang = en ? "en-GB" : "zh-Hant";
+    $("tools").innerHTML = btn(en ? "繁中" : "EN", "toggleLanguage");
+    $("stage").innerHTML =
+      `<small>RALLY</small><h1>${T("繼續上次的遊戲？", "Resume your game?")}</h1>${T("進度只儲存在此瀏覽器。", "Progress is stored in this browser only.")}`;
+    $("actions").innerHTML =
+      btn(T("捨棄", "Discard"), "discard") +
+      btn(T("繼續", "Resume"), "restore", "primary");
+    return;
+  }
+  save();
+
   document.documentElement.lang = en ? "en-GB" : "zh-Hant";
   $("tools").innerHTML =
     (setup
@@ -265,7 +305,7 @@ function render() {
     h = `<small>${name(0)} · ${name(1)}</small><h1>${name(veto.turn)}${T("，請淘汰一個主題", ", veto one topic")}</h1>
  <div class="row">${veto.topics
    .map((p) => {
-     const i = library().indexOf(p);
+     const i = library(draft).indexOf(p);
      return `<button class="pick" ${veto.remaining.has(p) ? "" : "disabled"} data-pack="${i}" data-action="veto"><span>${["⚑", "×", "Aa"][i] ?? "?"}</span>${literal(T(...p[0]))}</button>`;
    })
    .join("")}</div>`;
@@ -298,7 +338,7 @@ function render() {
   } else {
     const [clue, zh, english] = questions[index];
     h = `<small>${literal(T(...pack[0]).toUpperCase())} · ${index + 1} / ${questions.length}</small>
- <h1>${phase === "review" ? name(1 - duel.team) + T("，答案正確嗎？", ", was that correct?") : T(...pack[1])}</h1><article>${side(0)}
+ <h1>${phase === "review" ? name(1 - duel.team) + T("，答案正確嗎？", ", was that correct?") : literal(T(...pack[1]))}</h1><article>${side(0)}
  <div class="card ${packs.includes(pack) ? "" : "written"}">${pack === packs[0] ? `<img alt="" src="${clue}.svg">` : literal(clue)}
  ${phase === "show" || phase === "review" ? `<div class="answer">${phase === "show" ? "✓ " : ""}${literal(T(zh, english ?? zh))}</div>` : ""}</div>${side(1)}</article>`;
     if (phase === "ready") {
@@ -362,6 +402,24 @@ function judge(correct) {
   }
 }
 const actions = {
+  restore() {
+    ({ draft, setup, board, tournament, veto, duel } = pending);
+    pending = null;
+    started = true;
+    render();
+    if (setup && draft.lobby.length) $("lobby").open = true;
+  },
+  discard() {
+    pending = null;
+    started = false;
+    draft = initialDraft;
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      storageFailed = true;
+    }
+    render();
+  },
   single() {
     draft.event = false;
     render();
@@ -397,6 +455,7 @@ const actions = {
     if (open) $("lobby").open = true;
   },
   setup() {
+    started = true;
     if (
       tournament &&
       (!board || tournament.results.length) &&
@@ -422,7 +481,7 @@ const actions = {
     render();
   },
   veto(button) {
-    const survivor = veto.remove(library()[button.dataset.pack]);
+    const survivor = veto.remove(library(draft)[button.dataset.pack]);
     if (survivor) reset(survivor);
     else render();
   },
@@ -443,6 +502,7 @@ const actions = {
     } else reset();
   },
   play() {
+    started = true;
     duel.play(performance.now());
     render();
   },
@@ -477,6 +537,31 @@ document.addEventListener("click", (event) => {
   )
     actions[button.dataset.action]?.(button);
 });
+if (typeof window !== "undefined") {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw) {
+      pending = decode(raw);
+      en = pending.en;
+    }
+  } catch {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      storageFailed = true;
+    }
+  }
+  window.addEventListener("pagehide", () => {
+    if (!setup && !board) duel.tick(performance.now());
+    save();
+  });
+  document.addEventListener("input", () => {
+    if (setup) save();
+  });
+  setInterval(() => {
+    if (!setup && !board && duel.phase === "run") save();
+  }, 1000);
+}
 render();
 setInterval(() => {
   if (setup || board || duel.phase !== "run") return;
