@@ -58,3 +58,9 @@ Only Record result advances the schedule. The board counts wins, draws and losse
 ## Decisions before expanded tournament play
 
 Confirm who vetoes and answers first, what to do with fewer than three eligible topics, whether discarded topics return, repeated questions, and how to resolve equal times in elimination matches. Choose event scoring and tie-breakers separately from duel results. A three-way circular tie is possible even if every duel has a winner.
+
+## Opponent review
+
+With **Opponent judges** enabled, the answering side speaks before tapping Reveal. Both clocks freeze after elapsed time is charged. The opposing side checks the visible answer and selects Correct to switch sides or Incorrect to keep the answering side and deduct three seconds. Either decision advances the question. Pass still skips directly. Resolve disputes aloud before confirming. Even the final answer waits for a verdict. An expired clock ends play immediately.
+
+This shared-screen mode relies on trust. The idle team rests in three-team events. The default referee flow retains its automatic 500 ms reveal.

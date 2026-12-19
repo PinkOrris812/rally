@@ -19,7 +19,9 @@ Select EN or 繁中. Start immediately with flags or open Setup to configure a d
 2. Select at least three eligible topics. With the three bundled packs, all must be selected. Draw three topics randomises their order without duplicates.
 3. Side 1 removes a topic, then side 2 removes another. Check the surviving topic and press Start duel. Side 1 answers first. Reset during selection restores the same draw. During play it restarts the selected pack with the configured clocks.
 
-Players answer aloud. One operator clicks Correct or Pass. Only the active clock runs. Correct reveals the answer for 500 ms before switching sides. Pass costs 3 seconds and keeps the same side. The higher remaining time wins when questions run out. Ties display as draws. Reloading resets the session.
+Enable **Opponent judges** in Setup for untimed answer checking. Say the answer aloud, tap Reveal and let the other team choose Correct or Incorrect. Incorrect costs three seconds and keeps the same side. During a dispute, leave the answer visible until both sides agree.
+
+In default referee mode, players answer aloud. One operator clicks Correct or Pass. Only the active clock runs. Correct reveals the answer for 500 ms before switching sides. Pass costs 3 seconds and keeps the same side. The higher remaining time wins when questions run out. Ties display as draws. Reloading resets the session.
 
 ## Three-team event
 

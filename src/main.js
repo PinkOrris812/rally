@@ -19,6 +19,7 @@ let tournament,
   board = false;
 const draft = {
   event: false,
+  opponent: false,
   third: "ORBIT",
   players: ["", "", ""],
   names: [...defaults.names],
@@ -41,6 +42,7 @@ function configuredDuel(pack) {
       ? tournament.current.sides.map((id) => tournament.teams[id].name)
       : teamNames(),
     seconds: Number(draft.seconds),
+    opponent: draft.opponent,
   });
 }
 function reset(pack = duel.pack) {
@@ -91,11 +93,12 @@ function setupScreen() {
    )
    .join("")}
  <label>${T("每方秒數", "Seconds per side")}<input type="number" required min="1" max="999" id="seconds"></label></div>
+ <label class="judging"><input id="opponent" type="checkbox" ${draft.opponent ? "checked" : ""}> ${T("由對手判定 · 揭曉後暫停計時，直到對手確認", "Opponent judges · Reveal stops both clocks until confirmed")}</label>
  <div role="alert" id="fieldsError"></div>
  <fieldset><legend>${T("可抽選的主題", "Eligible topics")}</legend>
  ${packs.map((pack, i) => `<label><input type="checkbox" data-pack="${i}" ${draft.eligible.has(pack) ? "checked" : ""}> ${T(...pack[0])}</label>`).join("")}
  <div role="alert" id="topicsError"></div></fieldset>
- ${draft.event ? T("每隊對戰兩次，輪流擔任裁判。", "Each team plays twice and referees once.") : T("第一隊先淘汰主題並先答題。", "Side 1 vetoes first and answers first.")}
+ ${draft.event && draft.opponent ? T("每隊對戰兩次，由對手判定。", "Each team plays twice. Opponents judge.") : draft.event ? T("每隊對戰兩次，輪流擔任裁判。", "Each team plays twice and referees once.") : T("第一隊先淘汰主題並先答題。", "Side 1 vetoes first and answers first.")}
  </div>`;
   draft.names.forEach((n, i) => ($("side" + i).value = n));
   if (draft.event) {
@@ -114,7 +117,8 @@ function setupScreen() {
 }
 $("stage").addEventListener("input", ({ target }) => {
   if (!setup) return;
-  if (target.type === "checkbox") {
+  if (target.id === "opponent") draft.opponent = target.checked;
+  else if (target.type === "checkbox") {
     const pack = packs[target.dataset.pack];
     if (target.checked) draft.eligible.add(pack);
     else draft.eligible.delete(pack);
@@ -134,12 +138,12 @@ function clocks() {
 }
 function side(i) {
   const active = duel.team === i;
-  return `<div class="team ${active ? "" : "idle"}" style="--t:var(--${i ? "b" : "a"})">
+  return `<div class="team ${(duel.phase === "review" ? !active : active) ? "" : "idle"}" style="--t:var(--${i ? "b" : "a"})">
  <div class="name">${i ? "◆" : "▲"} ${name(i)}</div>
  <div class="clock"><svg viewBox="0 0 110 110" fill="none" stroke="currentColor" stroke-width="4">
  <circle cx="55" cy="55" r="50" opacity=".15"/>
  <circle id="r${i}" cx="55" cy="55" r="50" pathLength="100" stroke-linecap="round"/></svg><b id="t${i}"></b></div>
- <div class="turn">${active ? T("答題方", "Your turn") : T("等待中", "Waiting")}</div></div>`;
+ <div class="turn">${duel.phase === "review" ? (active ? T("已作答", "Answered") : T("請判定", "Please judge")) : active ? T("答題方", "Your turn") : T("等待中", "Waiting")}</div></div>`;
 }
 function showBoard() {
   const { teams, fixtures, results, current } = tournament;
@@ -158,7 +162,7 @@ function showBoard() {
      return `<li class="${match === current ? "up" : ""}">
  <small>${i + 1} · ${result ? T(...result.topic) : match === current ? T("下一場", "UP NEXT") : T("待賽", "LATER")}</small>
  <strong>${label(a)} × ${label(b)}</strong>
- ${result ? `${result.time.map((ms) => (ms / 1000).toFixed(2)).join(" / ")} s · ${result.winner === null ? T("平手", "Draw") : label(match.sides[result.winner]) + T(" 勝", " wins")}` : T("裁判 · ", "Referee · ") + label(match.referee)}</li>`;
+ ${result ? `${result.time.map((ms) => (ms / 1000).toFixed(2)).join(" / ")} s · ${result.winner === null ? T("平手", "Draw") : label(match.sides[result.winner]) + T(" 勝", " wins")}` : draft.opponent ? T("休息 · ", "Resting · ") + label(match.referee) : T("裁判 · ", "Referee · ") + label(match.referee)}</li>`;
    })
    .join("")}</ol>
  <table><caption>${T("各隊戰績", "Standings")}</caption>
@@ -214,23 +218,28 @@ function render() {
   } else {
     const [clue, zh, english] = questions[index];
     h = `<small>${T(...pack[0]).toUpperCase()} · ${index + 1} / ${questions.length}</small>
- <h1>${T(...pack[1])}</h1><article>${side(0)}
+ <h1>${phase === "review" ? name(1 - duel.team) + T("，答案正確嗎？", ", was that correct?") : T(...pack[1])}</h1><article>${side(0)}
  <div class="card">${pack === packs[0] ? `<img alt="" src="${clue}.svg">` : clue}
- ${phase === "show" ? `<div class="answer">✓ ${T(zh, english ?? zh)}</div>` : ""}</div>${side(1)}</article>`;
+ ${phase === "show" || phase === "review" ? `<div class="answer">${phase === "show" ? "✓ " : ""}${T(zh, english ?? zh)}</div>` : ""}</div>${side(1)}</article>`;
     f =
       phase === "run"
         ? btn(T("暫停", "Pause"), "pause") +
           btn(T("跳過", "Pass") + " −" + penalty + "s", "pass") +
-          btn("✓ " + T("答對", "Correct"), "correct", "primary")
-        : phase === "show"
-          ? `<button disabled>✓ ${T("答對", "Correct")}</button>`
-          : btn(
-              phase === "paused"
-                ? T("繼續", "Resume")
-                : T("開始對決", "Start duel") + " →",
-              "play",
-              "primary",
-            );
+          (duel.opponent
+            ? btn(T("揭曉答案", "Reveal"), "reveal", "primary")
+            : btn("✓ " + T("答對", "Correct"), "correct", "primary"))
+        : phase === "review"
+          ? btn(T("答錯", "Incorrect") + " −" + penalty + "s", "reject") +
+            btn(T("答對", "Correct"), "accept", "primary")
+          : phase === "show"
+            ? `<button disabled>✓ ${T("答對", "Correct")}</button>`
+            : btn(
+                phase === "paused"
+                  ? T("繼續", "Resume")
+                  : T("開始對決", "Start duel") + " →",
+                "play",
+                "primary",
+              );
   }
   $("stage").innerHTML = h;
   $("actions").innerHTML = f;
@@ -239,7 +248,7 @@ function render() {
     .forEach((el) => (el.textContent = duel.names[el.dataset.side]));
   if (!veto && phase !== "end") clocks();
   $("status").textContent =
-    veto || phase === "end"
+    veto || phase === "end" || phase === "review"
       ? $("stage").querySelector("h1").textContent
       : duel.names[duel.team] + T(" 答題", " to answer");
 }
@@ -319,6 +328,7 @@ const actions = {
     else render();
   },
   flags() {
+    draft.opponent = false;
     draft.event = false;
     draft.names = [...defaults.names];
     draft.seconds = String(defaults.seconds);
@@ -339,6 +349,18 @@ const actions = {
     duel.pause(performance.now());
     render();
   },
+  reveal() {
+    duel.reveal(performance.now());
+    render();
+  },
+  accept() {
+    duel.confirm(true, performance.now());
+    render();
+  },
+  reject() {
+    duel.confirm(false, performance.now());
+    render();
+  },
   correct: () => judge(true),
   pass: () => judge(false),
 };
@@ -347,7 +369,10 @@ document.addEventListener("click", (event) => {
   if (
     button &&
     !button.disabled &&
-    !(event.detail > 1 && button.dataset.action === "pass")
+    !(
+      event.detail > 1 &&
+      ["pass", "reveal", "accept", "reject"].includes(button.dataset.action)
+    )
   )
     actions[button.dataset.action]?.(button);
 });

@@ -515,3 +515,20 @@ caption {
     padding-block: 6px;
   }
 }
+.judging {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  margin-top: 10px;
+  font-size: 14px;
+}
+.judging input {
+  flex: none;
+}
+.setup:has(.multi) .modes {
+  margin-bottom: 8px;
+}
+.multi ~ fieldset {
+  margin-block: 8px;
+}
