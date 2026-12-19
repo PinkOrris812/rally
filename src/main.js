@@ -1,3 +1,4 @@
+import { ready, renderLobby, roster } from "./lobby.js";
 import { createEvent } from "./event.js";
 import { packs } from "./packs.js";
 import {
@@ -18,6 +19,8 @@ let en = false,
 let tournament,
   board = false;
 const draft = {
+  lobby: [],
+  nextId: 1,
   event: false,
   opponent: false,
   third: "ORBIT",
@@ -54,6 +57,10 @@ function reset(pack = duel.pack) {
 }
 
 function validate() {
+  if (draft.event && draft.lobby.length)
+    draft.players.forEach(
+      (_, i) => ($("players" + i).value = roster(draft.lobby, i)),
+    );
   const enough = draft.eligible.size >= 3;
   $("topicsError").textContent = enough
     ? ""
@@ -64,16 +71,25 @@ function validate() {
   const names = teamNames();
   const distinct =
     !draft.event || new Set(names.map((n) => n.toLowerCase())).size === 3;
+  const complete = ready(draft.lobby, names.length);
   const valid =
-    distinct && names.every(Boolean) && $("seconds").checkValidity();
-  $("fieldsError").textContent = !distinct
-    ? T("三隊名稱須不同。", "Use three different team names.")
-    : valid
-      ? ""
-      : T(
-          "請填寫雙方名稱，時間須為 1 至 999 的整數。",
-          "Enter all names and a whole number from 1 to 999 seconds.",
-        );
+    complete &&
+    distinct &&
+    names.every(Boolean) &&
+    $("seconds").checkValidity();
+  $("fieldsError").textContent = !complete
+    ? T(
+        "請填妥每隊兩位玩家，或移除所有玩家。",
+        "Add two named players per team or remove all players.",
+      )
+    : !distinct
+      ? T("三隊名稱須不同。", "Use three different team names.")
+      : valid
+        ? ""
+        : T(
+            "請填寫雙方名稱，時間須為 1 至 999 的整數。",
+            "Enter all names and a whole number from 1 to 999 seconds.",
+          );
   $("actions").querySelector("button").disabled = !valid || !enough;
   return valid && enough;
 }
@@ -93,6 +109,7 @@ function setupScreen() {
    )
    .join("")}
  <label>${T("每方秒數", "Seconds per side")}<input type="number" required min="1" max="999" id="seconds"></label></div>
+ <details id="lobby"></details>
  <label class="judging"><input id="opponent" type="checkbox" ${draft.opponent ? "checked" : ""}> ${T("由對手判定 · 揭曉後暫停計時，直到對手確認", "Opponent judges · Reveal stops both clocks until confirmed")}</label>
  <div role="alert" id="fieldsError"></div>
  <fieldset><legend>${T("可抽選的主題", "Eligible topics")}</legend>
@@ -106,6 +123,13 @@ function setupScreen() {
     draft.players.forEach((v, i) => ($("players" + i).value = v));
   }
   $("seconds").value = draft.seconds;
+  renderLobby($("lobby"), draft, teamNames(), T, render, validate);
+  if (draft.lobby.length && draft.event)
+    draft.players.forEach((_, i) => {
+      const input = $("players" + i);
+      input.disabled = true;
+      input.value = roster(draft.lobby, i);
+    });
   $("actions").innerHTML = btn(
     draft.event
       ? T("查看賽程", "View fixtures")
@@ -116,7 +140,7 @@ function setupScreen() {
   validate();
 }
 $("stage").addEventListener("input", ({ target }) => {
-  if (!setup) return;
+  if (!setup || target.closest("#lobby")) return;
   if (target.id === "opponent") draft.opponent = target.checked;
   else if (target.type === "checkbox") {
     const pack = packs[target.dataset.pack];
@@ -282,7 +306,9 @@ const actions = {
     tournament = createEvent(
       teamNames().map((name, i) => ({
         name,
-        players: draft.players[i].trim(),
+        players: draft.lobby.length
+          ? roster(draft.lobby, i)
+          : draft.players[i].trim(),
       })),
     );
     setup = false;
@@ -296,8 +322,10 @@ const actions = {
     }
   },
   toggleLanguage() {
+    const open = $("lobby")?.open;
     en = !en;
     render();
+    if (open) $("lobby").open = true;
   },
   setup() {
     if (
@@ -328,6 +356,7 @@ const actions = {
     else render();
   },
   flags() {
+    draft.lobby = [];
     draft.opponent = false;
     draft.event = false;
     draft.names = [...defaults.names];
