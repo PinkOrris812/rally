@@ -385,3 +385,133 @@ input[type="checkbox"] {
     letter-spacing: 0;
   }
 }
+
+.modes {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 16px;
+}
+.modes button {
+  padding: 10px 15px;
+  border-radius: 30px;
+}
+.modes [aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+.fields.multi {
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.multi label:nth-child(2) {
+  color: inherit;
+}
+.multi label:nth-child(3) {
+  color: var(--b);
+}
+.multi label:nth-child(5) {
+  color: #ffcf72;
+}
+.multi input {
+  padding: 8px;
+  margin-top: 4px;
+}
+.setup:has(.multi) {
+  padding: 18px;
+}
+.setup:has(.multi) h1 {
+  font-size: 26px;
+  margin-bottom: 14px;
+}
+.multi ~ fieldset {
+  margin: 12px 0;
+  padding: 4px 10px;
+}
+.board {
+  max-width: 900px;
+  margin: auto;
+}
+.panels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  text-align: left;
+  gap: 24px;
+  align-items: start;
+}
+.panels ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.panels li,
+.panels table {
+  background: #070c29b8;
+  border-radius: 14px;
+  padding: 16px;
+  border: 1px solid #ffffff32;
+}
+.panels strong {
+  display: block;
+  font-size: 20px;
+  margin: 6px 0;
+}
+.panels .up {
+  border-color: var(--a);
+  background: #18446a80;
+}
+.up small,
+caption {
+  color: var(--a);
+}
+caption {
+  font-size: 22px;
+  text-align: left;
+  font-weight: bold;
+  padding-bottom: 12px;
+}
+.panels th,
+.panels td {
+  padding: 10px 5px;
+}
+.panels th:first-child {
+  width: 55%;
+}
+.panels span {
+  display: block;
+  font-weight: normal;
+  color: #c6c9ea;
+  font-size: 14px;
+}
+@media (max-width: 680px) {
+  .panels {
+    grid-template-columns: 100%;
+    gap: 14px;
+  }
+  .panels li,
+  .panels table {
+    padding: 10px;
+  }
+  .panels strong {
+    font-size: 17px;
+  }
+  .panels th,
+  .panels td {
+    padding: 6px 3px;
+  }
+  .multi ~ fieldset label {
+    padding: 5px 3px;
+  }
+}
+@media (min-width: 681px) and (max-height: 800px) {
+  main:has(.setup) section {
+    padding-block: 8px;
+  }
+  main:has(.setup) footer {
+    padding-block: 8px 16px;
+  }
+  .multi ~ fieldset label {
+    padding-block: 6px;
+  }
+}
