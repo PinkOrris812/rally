@@ -3,6 +3,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      verify_room:
+        description: Verify live room joining (creates two anonymous users)
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -43,7 +48,7 @@ jobs:
         uses: actions/deploy-pages@v4
   live-room:
     needs: deploy
-    if: contains(github.event.head_commit.message, '[verify-room]')
+    if: inputs.verify_room || contains(github.event.head_commit.message, '[verify-room]')
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
