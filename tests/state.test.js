@@ -109,3 +109,26 @@ test("shuffle uses every question once and recovers the same order", (t) => {
   assert.equal(new Set(d.questions).size, 8);
   assert.deepEqual(createDuel(packs[0], undefined, d).questions, d.questions);
 });
+test("one undo restores the verdict, team, stats and pre-penalty balance", () => {
+  const d = createDuel(packs[1], {
+    names: ["A", "B"],
+    seconds: 3,
+    opponent: true,
+  });
+  d.play(0);
+  d.reveal(100);
+  d.confirm(false, 3000);
+  assert.equal(d.phase, "end");
+  assert.equal(d.stats[0].incorrect, 1);
+  d.undo();
+  assert.equal(d.phase, "review");
+  assert.equal(d.stats[0].incorrect, 0);
+  assert.equal(d.time[0], 2900);
+  assert.equal(d.canUndo, false);
+  d.confirm(true, 5000);
+  assert.equal(d.stats[0].correct, 1);
+  d.judge(false, 5100);
+  d.undo();
+  assert.equal(d.phase, "paused");
+  assert.equal(d.team, 1);
+});

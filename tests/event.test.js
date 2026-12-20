@@ -42,8 +42,23 @@ test("a draw counts for both sides and a side-two win follows the team", () => {
       pack: [[]],
     });
   assert.deepEqual(event.standings(), [
-    { id: 2, wins: 1, draws: 0, losses: 0 },
-    { id: 0, wins: 0, draws: 1, losses: 0 },
-    { id: 1, wins: 0, draws: 1, losses: 1 },
+    { id: 2, wins: 1, draws: 0, losses: 0, points: 3, margin: 0 },
+    { id: 0, wins: 0, draws: 1, losses: 0, points: 1, margin: 0 },
+    { id: 1, wins: 0, draws: 1, losses: 1, points: 1, margin: 0 },
   ]);
+});
+test("reverse legs swap opening teams, tied points rank by time difference", () => {
+  const e = createEvent(["A", "B", "C"], true);
+  assert.equal(e.fixtures.length, 6);
+  assert.deepEqual(e.fixtures[3].sides, [1, 0]);
+  for (const ms of [400, 600, 1000])
+    e.record(e.current, { phase: "end", time: [ms, 0], winner: 0, pack: [[]] });
+  assert.deepEqual(
+    e.standings().map((r) => [r.id, r.points, r.margin]),
+    [
+      [2, 3, 400],
+      [1, 3, 200],
+      [0, 3, -600],
+    ],
+  );
 });

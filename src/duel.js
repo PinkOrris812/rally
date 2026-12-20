@@ -49,6 +49,18 @@ export function createDuel(
     index = 0,
     last;
 
+  const stats =
+    saved?.stats ?? [0, 1].map(() => ({ correct: 0, passes: 0, incorrect: 0 }));
+  let previous;
+  function remember() {
+    previous = {
+      phase,
+      team,
+      index,
+      time: [...time],
+      stats: structuredClone(stats),
+    };
+  }
   function play(now) {
     if (phase !== "ready" && phase !== "paused") return;
     last = now;
@@ -101,6 +113,19 @@ export function createDuel(
     names,
     duration,
     time,
+    stats,
+    get canUndo() {
+      return !!previous;
+    },
+    undo() {
+      if (!previous) return;
+      team = previous.team;
+      index = previous.index;
+      time.splice(0, 2, ...previous.time);
+      stats.splice(0, 2, ...previous.stats);
+      phase = previous.phase === "review" ? "review" : "paused";
+      previous = null;
+    },
     questions,
     order,
     get phase() {
@@ -125,6 +150,8 @@ export function createDuel(
       tick(now);
       if (phase !== "run") return;
       if (correct && opponent) return;
+      remember();
+      stats[team][correct ? "correct" : "passes"]++;
       if (correct) {
         phase = "show";
         return;
@@ -137,7 +164,11 @@ export function createDuel(
       if (phase === "run") phase = "review";
     },
     confirm(correct, now) {
-      if (phase === "review") advance(now, correct);
+      if (phase === "review") {
+        remember();
+        stats[team][correct ? "correct" : "incorrect"]++;
+        advance(now, correct);
+      }
     },
     finishReveal(now) {
       if (phase === "show") advance(now, true);

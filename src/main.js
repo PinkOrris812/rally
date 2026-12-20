@@ -87,7 +87,7 @@ function validate() {
     }),
   );
   const matches = draft.event
-    ? createEvent(teamNames()).fixtures
+    ? createEvent(teamNames(), draft.returnLeg).fixtures
     : [{ sides: [0, 1] }];
   const counts = matches.map(({ sides }) => eligible(draft, sides).length);
   $("counts").textContent =
@@ -146,6 +146,8 @@ function setupScreen() {
    )
    .join("")}
  <label>${T("每方秒數", "Seconds per side")}<input type="number" required min="1" max="999" id="seconds"></label></div>
+ <details id="options"><summary>${T("比賽選項", "Match options")}</summary>
+ ${[["countdown", T("倒數三秒", "3-second countdown")], ["sound", T("音效", "Sound")], ["lifelines", T("每隊各一次重抽與借人", "One redraw and one loan per team")], ...(draft.event ? [["returnLeg", T("主客兩輪", "Play reverse fixtures too")]] : [])].map(([id, label]) => `<label class="judging"><input id="${id}" type="checkbox" ${draft[id] ? "checked" : ""}>${label}</label>`).join("")}</details>
  <details id="lobby"></details>
  <p class="privacy">${T("進度與答案儲存在此瀏覽器。重新載入後選擇「捨棄」即可清除。", "Progress and answers stay in this browser. Reload and choose Discard to clear them.")}</p>
  <label class="judging"><input id="opponent" type="checkbox" ${draft.opponent ? "checked" : ""}> ${T("由對手判定 · 揭曉後暫停計時，直到對手確認", "Opponent judges · Reveal stops both clocks until confirmed")}</label>
@@ -156,7 +158,7 @@ function setupScreen() {
  ${draft.event ? `<label><input type="checkbox" id="idleOnly" ${draft.idleOnly ? "checked" : ""}>${T("僅用休息隊伍投稿", "Resting team’s submissions only")}</label>` : ""}
  <label><input type="checkbox" id="randomise" ${draft.randomise ? "checked" : ""}>${T("隨機題序", "Shuffle questions")}</label><details id="catalogue"></details><div id="counts"></div>
  <div role="alert" id="topicsError"></div></fieldset>
- ${draft.event && draft.opponent ? T("每隊對戰兩次，由對手判定。", "Each team plays twice. Opponents judge.") : draft.event ? T("每隊對戰兩次，輪流擔任裁判。", "Each team plays twice and referees once.") : T("第一隊先淘汰主題並先答題。", "Side 1 vetoes first and answers first.")}
+ ${draft.event && draft.opponent ? T("每場由對手判定。", "Opponents judge each match.") : draft.event ? T("休息隊伍擔任裁判。", "The idle team referees each match.") : T("第一隊先淘汰主題並先答題。", "Side 1 vetoes first and answers first.")}
  </div>`;
   draft.names.forEach((n, i) => ($("side" + i).value = n));
   if (draft.event) {
@@ -183,6 +185,11 @@ function setupScreen() {
 }
 $("stage").addEventListener("input", ({ target }) => {
   if (!setup) return;
+  if (target.closest("#options")) {
+    draft[target.id] = target.checked;
+    validate();
+    return;
+  }
   if (target.closest("#catalogue")) return;
   if (target.id === "idleOnly") {
     draft.idleOnly = target.checked;
@@ -238,10 +245,15 @@ function showBoard() {
   const title = current
     ? T("對戰賽程", "Fixtures")
     : T("最終戰績", "Final standings");
+  const ranking = tournament.standings();
+  const leaders = ranking.filter(
+    (r) => r.points === ranking[0].points && r.margin === ranking[0].margin,
+  );
   const label = (id) => `<bdi data-team="${id}"></bdi>`;
   $("stage").innerHTML = `<div class="board">
  <small>${T("循環賽", "ROUND ROBIN")} · ${results.length} / ${fixtures.length}</small>
  <h1>${title}</h1>
+ ${current ? "" : `<div class="champion">★ ${leaders.length > 1 ? T("並列冠軍", "Joint winners") : T("冠軍", "Champions")} · ${leaders.map((r) => label(r.id)).join(" / ")}</div>`}
  <div class="panels">
  <ol>${fixtures
    .map((match, i) => {
@@ -254,14 +266,16 @@ function showBoard() {
    })
    .join("")}</ol>
  <table><caption>${T("各隊戰績", "Standings")}</caption>
- <thead><tr><th>${T("隊伍", "Team")}</th><th>${T("勝", "Won")}</th><th>${T("和", "Drew")}</th><th>${T("負", "Lost")}</th></tr></thead>
+ <thead><tr><th>${T("隊伍", "Team")}</th><th>${T("勝", "Won")}</th><th>${T("和", "Drew")}</th><th>${T("負", "Lost")}</th><th>${T("分", "Pts")}</th></tr></thead>
  <tbody>${tournament
    .standings()
    .map(
-     ({ id, wins, draws, losses }) =>
-       `<tr><th>${label(id)}<span data-roster="${id}"></span></th><td>${wins}</td><td>${draws}</td><td>${losses}</td></tr>`,
+     ({ id, wins, draws, losses, points, margin }) =>
+       `<tr><th>${label(id)}<span data-roster="${id}"></span></th><td>${wins}</td><td>${draws}</td><td>${losses}</td><td><b>${points}</b><span>${(margin / 1000).toFixed(2)}s</span></td></tr>`,
    )
-   .join("")}</tbody></table></div></div>`;
+   .join(
+     "",
+   )}</tbody></table></div><p>${T("勝 3 分，和 1 分。同分比較累計剩餘時間差。", "3 per win, 1 per draw. Ties use cumulative time difference.")}</p></div>`;
   document
     .querySelectorAll("[data-team]")
     .forEach((el) => (el.textContent = teams[el.dataset.team].name));
@@ -270,7 +284,9 @@ function showBoard() {
     .forEach((el) => (el.textContent = teams[el.dataset.roster].players));
   $("actions").innerHTML = current
     ? btn(T("抽出三個主題", "Draw three topics"), "draw", "primary")
-    : btn(T("再辦一場", "New event"), "setup", "primary");
+    : btn(T("分享戰績", "Share results"), "share") +
+      btn(T("再戰", "Rematch"), "rematch", "primary") +
+      btn(T("重新分隊", "Edit teams"), "setup");
   bindText();
   $("status").textContent = title;
 }
@@ -381,6 +397,7 @@ function render() {
   } else if (phase === "end") {
     h = `<small>${T("對決結果", "DUEL RESULT")}</small><h1>${winner === null ? T("平手", "Draw") : name(winner) + T(" 獲勝", " wins")}</h1>
  ${time.map((ms, i) => name(i) + " " + (ms / 1000).toFixed(2) + T(" 秒", " s")).join(" / ")}`;
+    h += `<div class="summary">${duel.stats.map((s, i) => `<p>${name(i)} · ${T("答對", "Correct")} ${Number(s.correct)} · ${T("跳過", "Pass")} ${Number(s.passes)} · ${T("答錯", "Incorrect")} ${Number(s.incorrect)}</p>`).join("")}</div>`;
     f = practice
       ? btn(T("建立遊戲", "Create a game"), "setup", "primary") +
         btn(T("首頁", "Home"), "home")
@@ -427,6 +444,35 @@ function render() {
                 "primary",
               );
   }
+  if (!veto && duel.canUndo && ["paused", "review", "end"].includes(phase))
+    f += btn(T("復原判定", "Undo decision"), "undo");
+  if (veto && draft.lifelines) {
+    const id = tournament?.current.sides[veto.turn] ?? veto.turn;
+    if (replacements().length && !draft.redrawn?.includes(id))
+      f += btn(T("換一題組", "Redraw last topic"), "redraw");
+  }
+  if (
+    !veto &&
+    phase === "ready" &&
+    tournament &&
+    draft.lifelines &&
+    draft.lobby.length
+  ) {
+    const idle = tournament.current.referee;
+    tournament.current.sides.forEach((id, i) => {
+      const loan = draft.loans?.[id];
+      if (loan) h += `<p>${name(i)} + ${literal(loan)}</p>`;
+      else if (!draft.borrowed?.includes(id)) {
+        const available = draft.lobby
+          .slice(idle * 2, idle * 2 + 2)
+          .filter(
+            (p) =>
+              !Object.values(draft.loans ?? {}).includes(p.name + " #" + p.id),
+          );
+        h += `<p>${name(i)} · ${T("借用", "Borrow")} ${available.map((p) => `<button data-action="borrow" data-team="${id}" data-id="${p.id}">${literal(p.name + " #" + p.id)}</button>`).join(" ")}</p>`;
+      }
+    });
+  }
   $("stage").innerHTML = h;
   if ($("photo")) {
     const data = questions[index][4];
@@ -448,6 +494,7 @@ function render() {
 function judge(correct) {
   if (duel.phase !== "run") return;
   duel.judge(correct, performance.now());
+  beep(correct ? 880 : 220);
   render();
   if (duel.phase === "show") {
     const current = duel;
@@ -460,7 +507,80 @@ function judge(correct) {
     }, revealMs);
   }
 }
+function replacements() {
+  return eligible(draft, tournament?.current.sides ?? [0, 1]).filter(
+    (p) => !veto.topics.includes(p),
+  );
+}
+let countdownTimer, audio;
+function beep(hz) {
+  if (!draft.sound || !globalThis.AudioContext) return;
+  audio ??= new AudioContext();
+  const osc = audio.createOscillator(),
+    gain = audio.createGain();
+  osc.frequency.value = hz;
+  gain.gain.value = 0.06;
+  osc.connect(gain).connect(audio.destination);
+  osc.start();
+  osc.stop(audio.currentTime + 0.12);
+}
+function newSeries() {
+  draft.loans = {};
+  draft.redrawn = [];
+  draft.borrowed = [];
+}
 const actions = {
+  undo() {
+    clearTimeout(delay);
+    duel.undo();
+    render();
+  },
+  redraw() {
+    const id = tournament?.current.sides[veto.turn] ?? veto.turn;
+    const pool = replacements();
+    if (!pool.length || draft.redrawn?.includes(id)) return;
+    const old = [...veto.remaining].at(-1),
+      fresh = pool[Math.floor(Math.random() * pool.length)];
+    const next = createVeto(veto.topics.map((p) => (p === old ? fresh : p)));
+    for (const p of veto.topics) if (!veto.remaining.has(p)) next.remove(p);
+    veto = next;
+    (draft.redrawn ??= []).push(id);
+    render();
+  },
+  borrow(button) {
+    const id = Number(button.dataset.team),
+      player = draft.lobby.find((p) => p.id === Number(button.dataset.id));
+    if (
+      !confirm(
+        T(
+          "借用須經本人同意，另一位隊員負責裁判。",
+          "Confirm the player agrees. Their teammate covers referee duties.",
+        ),
+      )
+    )
+      return;
+    (draft.loans ??= {})[id] = player.name + " #" + player.id;
+    (draft.borrowed ??= []).push(id);
+    render();
+  },
+  async share() {
+    const text = "Rally · " + $("stage").innerText;
+    try {
+      if (navigator.share) await navigator.share({ text });
+      else {
+        await navigator.clipboard.writeText(text);
+        $("actions").firstChild.textContent = T("已複製", "Copied");
+      }
+    } catch (e) {
+      if (e.name !== "AbortError") prompt(T("複製戰績", "Copy results"), text);
+    }
+  },
+  rematch() {
+    newSeries();
+    tournament = createEvent(tournament.teams, draft.returnLeg);
+    render();
+  },
+
   guide() {
     $("guide").scrollIntoView({ block: "center" });
     $("guide").classList.toggle("highlight");
@@ -508,6 +628,7 @@ const actions = {
   },
   schedule() {
     if (!validate()) return;
+    newSeries();
     tournament = createEvent(
       teamNames().map((name, i) => ({
         name,
@@ -515,6 +636,7 @@ const actions = {
           ? roster(draft.lobby, i)
           : draft.players[i].trim(),
       })),
+      draft.returnLeg,
     );
     setup = false;
     board = true;
@@ -559,6 +681,8 @@ const actions = {
   },
   draw() {
     if (setup && !validate()) return;
+    if (setup) newSeries();
+    draft.loans = {};
     board = false;
     veto = createVeto(
       drawTopics(eligible(draft, tournament?.current.sides ?? [0, 1])),
@@ -593,6 +717,8 @@ const actions = {
     draft.idleOnly = false;
     draft.names = [...defaults.names];
     draft.seconds = String(defaults.seconds);
+    draft.countdown = false;
+    draft.lifelines = false;
     draft.randomise = false;
     draft.extra = [];
     draft.eligible = new Set(packs);
@@ -606,7 +732,30 @@ const actions = {
   },
   play() {
     if (!practice) started = true;
+    if (draft.countdown && duel.phase === "ready" && !practice) {
+      let n = 3;
+      $("tools").innerHTML = "";
+      $("stage").innerHTML = '<h1 class="count">3</h1>';
+      $("actions").innerHTML = btn(T("取消", "Cancel"), "cancelCount");
+      beep(440);
+      countdownTimer = setInterval(() => {
+        if (document.visibilityState === "hidden") return actions.cancelCount();
+        n--;
+        beep(n ? 440 : 880);
+        if (n) document.querySelector(".count").textContent = n;
+        else {
+          clearInterval(countdownTimer);
+          duel.play(performance.now());
+          render();
+        }
+      }, 1000);
+      return;
+    }
     duel.play(performance.now());
+    render();
+  },
+  cancelCount() {
+    clearInterval(countdownTimer);
     render();
   },
   pause() {
