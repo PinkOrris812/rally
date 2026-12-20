@@ -1,3 +1,4 @@
+import { connected, openRoom } from "./room.js";
 import { catalogueView } from "./catalogue.js";
 import { welcome } from "./home.js";
 import { encode, decode, key, library } from "./save.js";
@@ -330,6 +331,10 @@ function warn() {
 }
 function render() {
   if (storageFailed) warn();
+  if (connected && new URL(location.href).searchParams.has("room")) {
+    actions.room();
+    return;
+  }
   if (pending) {
     document.documentElement.lang = en ? "en-GB" : "zh-Hant";
     $("tools").innerHTML = btn(en ? "繁中" : "EN", "toggleLanguage");
@@ -346,6 +351,13 @@ function render() {
       btn(T("玩法", "How to play"), "guide") +
       btn(en ? "繁中" : "EN", "toggleLanguage");
     $("stage").innerHTML = welcome(T, btn);
+    if (connected)
+      document
+        .querySelector(".hero .row")
+        .insertAdjacentHTML(
+          "beforeend",
+          btn(T("手機加入或主持", "Join or host"), "room"),
+        );
     $("actions").innerHTML = "";
     $("status").textContent = "";
     return;
@@ -530,6 +542,9 @@ function newSeries() {
   draft.borrowed = [];
 }
 const actions = {
+  room() {
+    openRoom(T, render);
+  },
   undo() {
     clearTimeout(delay);
     duel.undo();

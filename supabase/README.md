@@ -1,0 +1,13 @@
+# Connected rooms
+
+Use a dedicated Supabase project. Apply the SQL in migrations once via the SQL editor or Supabase CLI. Enable anonymous sign-ins. For a public launch, configure abuse prevention and authentication rate limits, review retention and choose an appropriate region. Only use a publishable key in the browser.
+
+Set VITE_SUPABASE_URL to the project HTTPS URL and VITE_SUPABASE_PUBLISHABLE_KEY to its sb_publishable_ key at build time. Both are public. A service role key or personal access token must never appear in a frontend build. When these settings are absent the home page keeps the local game available and hides phone controls.
+
+An organiser opens Join or host and creates a room. Four or six other browsers join with the QR code, link or code. Each player supplies a title and one to forty text pairs, one per line separated by |. Use the same browser and room link to reconnect. Closing a room deletes the submissions. Rooms become inaccessible after six hours. Expired rows are deleted on the next room creation. Anonymous Auth accounts have their own lifecycle.
+
+The database serialises decisions with a row lock, checks membership, turn and version, and measures elapsed time on the server. Phones poll the room while open. The organiser starts each question so the next side has time to refocus. With four players, referee mode gives the host the answer, so use a private device. With six, the resting pair judges. Opponent mode allows only the answering pair to reveal and the opposing pair to confirm. Participants can know their own submissions. This mode does not prevent an author from playing their own pack.
+
+Local-only controls include CSV and image editing, curated packs, custom clocks, loans, redraws, undo, return legs and result sharing. Connected play uses fixed 45-second clocks, three-second penalties and one round. No payment or external analytics service is used.
+
+Run npm test to exercise the migration using PGlite, simulated authenticated identities and role checks. This does not test the hosted Auth service.
