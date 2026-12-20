@@ -1,6 +1,14 @@
 # Connected rooms
 
-Use a dedicated Supabase project. Apply the SQL in migrations once via the SQL editor or Supabase CLI. Run supabase/seed.sql after the migration to populate nominations. Run node scripts/seed-library.js to regenerate that SQL after catalogue edits. Enable anonymous sign-ins. For a public launch, configure abuse prevention and authentication rate limits, review retention and choose an appropriate region. Only use a publishable key in the browser.
+Use a dedicated Supabase project. With GitHub production deployments enabled on main, check Supabase migration history for 202612200001 (rooms) and 202612200002 (initial library), in order. For CLI deployments use `supabase db push` against the linked Rally project. No separate seed step is needed. The initial migration preserves existing entries with the same topic and language. Manage later content in the database or add a new migration. Changes to the local catalogue do not update hosted rooms.
+
+Verify in the Supabase SQL editor with this read-only query. A fresh install has eight topics per language.
+
+```sql
+select lang, count(*) from rally_private.library group by lang order by lang;
+```
+
+Enable anonymous sign-ins. For a public launch, configure abuse prevention and authentication rate limits, review retention and choose an appropriate region. Only use a publishable key in the browser.
 
 Set VITE_SUPABASE_URL to the project HTTPS URL and VITE_SUPABASE_PUBLISHABLE_KEY to its sb_publishable_ key at build time. Both are public. A service role key or personal access token must never appear in a frontend build. When these settings are absent the home page keeps the local game available and hides phone controls.
 

@@ -1,17 +1,23 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 test("room roles, hidden answers, stale judgements and full schedule", async () => {
   const db = new PGlite();
   try {
     await db.exec(
       "create role authenticated;create role anon;create schema auth;create function auth.uid() returns uuid language sql as $$ select current_setting('test.uid')::uuid $$;",
     );
-    await db.exec(
-      readFileSync("supabase/migrations/202612200001_rally.sql", "utf8"),
-    );
-    await db.exec(readFileSync("supabase/seed.sql", "utf8"));
+    const dir = "supabase/migrations";
+    for (const file of readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) {
+      await db.exec(readFileSync(`${dir}/${file}`, "utf8"));
+    }
+    const library = await db.query(`
+      select id from rally_private.library
+      where lang in (0, 1) and jsonb_array_length(cards) > 0
+      group by id having count(distinct lang) = 2
+    `);
+    assert.equal(library.rows.length, 8);
     await db.exec("set role authenticated");
     let code = "",
       v = -1;
