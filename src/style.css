@@ -928,3 +928,42 @@ section p button {
     white-space: normal;
   }
 }
+
+/* Keep the verdict under the pointer when the answer appears. */
+#actions:is(:has([data-action="reveal"]), :has([data-action="accept"])) {
+  display: grid;
+  grid-template-columns: minmax(0, 100px) repeat(2, minmax(0, 165px));
+  align-items: stretch;
+}
+#actions
+  :is(
+    [data-action="pause"],
+    [data-action="pass"],
+    [data-action="reveal"],
+    [data-action="reject"],
+    [data-action="accept"]
+  ) {
+  min-width: 0;
+  padding-inline: 5px;
+  min-height: 54px;
+}
+#actions [data-action="reject"] {
+  grid-column: 2;
+}
+#tools [data-action="undo"] {
+  color: #d1d6f3;
+  border-color: transparent;
+}
+@media (max-width: 500px) {
+  #tools:has([data-action="undo"]) {
+    gap: 2px;
+  }
+  #tools:has([data-action="undo"]) button {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+  #actions:is(:has([data-action="reveal"]), :has([data-action="accept"])) {
+    grid-template-columns: 0.65fr 1.25fr 1fr;
+    gap: 6px;
+  }
+}

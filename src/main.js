@@ -468,7 +468,10 @@ function render() {
     f +=
       btn(T("分享", "Share"), "share") + btn(T("結束遊戲", "Finish"), "finish");
   if (!veto && duel.canUndo && ["paused", "review", "end"].includes(phase))
-    f += btn(T("復原判定", "Undo decision"), "undo");
+    $("tools").insertAdjacentHTML(
+      "afterbegin",
+      btn("↶ " + T("復原判定", "Undo decision"), "undo"),
+    );
   if (veto && draft.lifelines) {
     const id = tournament?.current.sides[veto.turn] ?? veto.turn;
     if (replacements().length && !draft.redrawn?.includes(id))
