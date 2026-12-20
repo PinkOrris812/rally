@@ -1,0 +1,30 @@
+export function welcome(T, btn) {
+  const steps = [
+    [
+      T("組隊", "Team up"),
+      T("兩隊對決或三隊循環賽。", "Play a duel or a three-team round robin."),
+    ],
+    [
+      T("淘汰主題", "Veto a topic"),
+      T(
+        "抽三選一，每隊淘汰一個。",
+        "Draw three topics. Each team strikes one.",
+      ),
+    ],
+    [
+      T("搶時間", "Beat the clock"),
+      T(
+        "大聲回答，答對換隊，跳過扣三秒。",
+        "Answer aloud. Correct switches sides. Pass costs 3 seconds.",
+      ),
+    ],
+  ];
+  return `<div class="welcome">
+ <div class="hero"><div><small>▲　${T("派對問答", "PARTY TRIVIA")}　◆</small>
+ <h1>${T("你的朋友。<br>你的主題。<br><em>與時間競賽。</em>", "Your friends.<br>Your topics.<br><em>Against the clock.</em>")}</h1>
+ <p>${T("共用一個螢幕，挑戰彼此最拿手的題目。", "Gather around one screen and challenge friends on the things they love.")}</p>
+ <div class="row">${btn(T("建立遊戲", "Create a game") + " →", "setup", "primary")}${btn(T("國旗快玩", "Quick duel"), "flags")}</div></div>
+ <div class="sample"><div class="dial">45<span>.0</span></div><div class="ticket"><small>01 / 03　·　${T("試玩", "PRACTICE")}</small>
+ <strong>7 × 8</strong>${btn(T("試玩三題", "Try three questions") + " →", "practice")}</div></div></div>
+ <ol id="guide">${steps.map(([title, copy], i) => `<li><b>0${i + 1}</b><div><strong>${title}</strong><p>${copy}</p></div></li>`).join("")}</ol></div>`;
+}

@@ -1,3 +1,4 @@
+import { welcome } from "./home.js";
 import { encode, decode, key, library } from "./save.js";
 import { eligible } from "./topics.js";
 import { ready, renderLobby, roster } from "./lobby.js";
@@ -255,12 +256,21 @@ function showBoard() {
   bindText();
   $("status").textContent = title;
 }
+let home = true,
+  practice = false;
 let pending,
   storageFailed = false,
   started = false;
 const initialDraft = draft;
 function save() {
-  if (typeof window === "undefined" || pending || !started || storageFailed)
+  if (
+    practice ||
+    home ||
+    typeof window === "undefined" ||
+    pending ||
+    !started ||
+    storageFailed
+  )
     return;
   try {
     localStorage.setItem(
@@ -296,14 +306,26 @@ function render() {
       btn(T("繼續", "Resume"), "restore", "primary");
     return;
   }
+  if (home) {
+    document.documentElement.lang = en ? "en-GB" : "zh-Hant";
+    $("tools").innerHTML =
+      btn(T("玩法", "How to play"), "guide") +
+      btn(en ? "繁中" : "EN", "toggleLanguage");
+    $("stage").innerHTML = welcome(T, btn);
+    $("actions").innerHTML = "";
+    $("status").textContent = "";
+    return;
+  }
   save();
 
   document.documentElement.lang = en ? "en-GB" : "zh-Hant";
   $("tools").innerHTML =
-    (setup
-      ? btn(T("國旗快玩", "Quick flags"), "flags")
-      : btn(T("設定", "Setup"), "setup") +
-        (board ? "" : btn(T("重來", "Reset"), "reset"))) +
+    (practice
+      ? btn(T("首頁", "Home"), "home")
+      : setup
+        ? btn(T("國旗快玩", "Quick flags"), "flags")
+        : btn(T("設定", "Setup"), "setup") +
+          (board ? "" : btn(T("重來", "Reset"), "reset"))) +
     btn(en ? "繁中" : "EN", "toggleLanguage");
   if (setup) return setupScreen();
   if (board) return showBoard();
@@ -341,15 +363,20 @@ function render() {
   } else if (phase === "end") {
     h = `<small>${T("對決結果", "DUEL RESULT")}</small><h1>${winner === null ? T("平手", "Draw") : name(winner) + T(" 獲勝", " wins")}</h1>
  ${time.map((ms, i) => name(i) + " " + (ms / 1000).toFixed(2) + T(" 秒", " s")).join(" / ")}`;
-    f = tournament
-      ? btn(T("記錄賽果", "Record result"), "record", "primary")
-      : btn(T("再玩一次", "Play again"), "reset", "primary");
+    f = practice
+      ? btn(T("建立遊戲", "Create a game"), "setup", "primary") +
+        btn(T("首頁", "Home"), "home")
+      : tournament
+        ? btn(T("記錄賽果", "Record result"), "record", "primary")
+        : btn(T("再玩一次", "Play again"), "reset", "primary");
   } else {
     const [clue, zh, english] = questions[index];
     h = `<small>${literal(T(...pack[0]).toUpperCase())} · ${index + 1} / ${questions.length}</small>
  <h1>${phase === "review" ? name(1 - duel.team) + T("，答案正確嗎？", ", was that correct?") : literal(T(...pack[1]))}</h1><article>${side(0)}
  <div class="card ${packs.includes(pack) ? "" : "written"}">${pack === packs[0] ? `<img alt="" src="${clue}.svg">` : literal(clue)}
  ${phase === "show" || phase === "review" ? `<div class="answer">${phase === "show" ? "✓ " : ""}${literal(T(zh, english ?? zh))}</div>` : ""}</div>${side(1)}</article>`;
+    if (practice)
+      h += `<p>${phase === "review" ? T("核對答案，再選答對或答錯。", "Check the answer, then choose Correct or Incorrect.") : T("大聲回答，再按揭曉。", "Answer aloud, then press Reveal.")}</p>`;
     if (phase === "ready") {
       const judge = draft.opponent
         ? T(
@@ -411,7 +438,25 @@ function judge(correct) {
   }
 }
 const actions = {
+  guide() {
+    $("guide").scrollIntoView({ block: "center" });
+    $("guide").classList.toggle("highlight");
+  },
+  home() {
+    clearTimeout(delay);
+    practice = false;
+    home = true;
+    duel = createDuel(packs[0]);
+    render();
+  },
+  practice() {
+    home = false;
+    practice = true;
+    duel = createDuel(packs[1].slice(0, 5), { ...defaults, opponent: true });
+    render();
+  },
   restore() {
+    home = false;
     ({ draft, setup, board, tournament, veto, duel } = pending);
     pending = null;
     started = true;
@@ -471,6 +516,8 @@ const actions = {
       .forEach((el, i) => (el.open = editors[i]));
   },
   setup() {
+    home = false;
+    practice = false;
     started = true;
     if (
       tournament &&
@@ -512,6 +559,7 @@ const actions = {
       )
     )
       return;
+    home = false;
     draft.players = ["", "", ""];
     draft.third = "ORBIT";
     draft.activeOnly = false;
@@ -530,7 +578,7 @@ const actions = {
     } else reset();
   },
   play() {
-    started = true;
+    if (!practice) started = true;
     duel.play(performance.now());
     render();
   },
