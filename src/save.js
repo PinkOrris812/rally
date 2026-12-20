@@ -30,6 +30,7 @@ export function encode({ draft, en, setup, board, tournament, veto, duel }) {
             phase: duel.phase,
             team: duel.team,
             time: duel.time,
+            stats: duel.stats,
             index: duel.index,
             order: veto ? undefined : duel.order,
           }
@@ -58,7 +59,7 @@ export function decode(raw) {
     veto,
     duel = createDuel(packs[0]);
   if (event) {
-    tournament = createEvent(event.teams);
+    tournament = createEvent(event.teams, draft.returnLeg);
     for (const result of event.results) {
       if (
         ![0, 1, null].includes(result.winner) ||

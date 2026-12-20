@@ -39,7 +39,9 @@ test("event setup through final standings preserves teams, rosters and scores", 
   }
   assert.equal(find("h1").textContent, "Final standings");
   assert.deepEqual(
-    [...document.querySelectorAll("tbody td")].map((cell) => cell.textContent),
+    [...document.querySelectorAll("tbody td:not(:last-child)")].map(
+      (cell) => cell.textContent,
+    ),
     ["1", "0", "1", "1", "0", "1", "1", "0", "1"],
   );
   assert.equal(find("[data-action=draw]"), null);

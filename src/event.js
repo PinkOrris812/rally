@@ -1,11 +1,20 @@
 // Each team opens one duel and sits out one duel in the three-team event.
-const fixtures = [
+const firstLeg = [
   { sides: [0, 1], referee: 2 },
   { sides: [1, 2], referee: 0 },
   { sides: [2, 0], referee: 1 },
 ];
 
-export function createEvent(teams) {
+export function createEvent(teams, returnLeg = false) {
+  const fixtures = returnLeg
+    ? [
+        ...firstLeg,
+        ...firstLeg.map(({ sides, referee }) => ({
+          sides: [...sides].reverse(),
+          referee,
+        })),
+      ]
+    : firstLeg;
   if (teams.length !== 3) throw new RangeError("Expected three teams");
   const results = [];
   return {
@@ -23,6 +32,7 @@ export function createEvent(teams) {
         winner: duel.winner,
         time: [...duel.time],
         topic: duel.pack[0],
+        stats: duel.stats,
       });
       return true;
     },
@@ -40,7 +50,14 @@ export function createEvent(teams) {
           else rows[id].losses++;
         });
       }
-      return rows.sort((a, b) => b.wins - a.wins);
+      for (const row of rows) {
+        row.points = row.wins * 3 + row.draws;
+        row.margin = results.reduce((sum, r) => {
+          const i = r.fixture.sides.indexOf(row.id);
+          return i < 0 ? sum : sum + r.time[i] - r.time[1 - i];
+        }, 0);
+      }
+      return rows.sort((a, b) => b.points - a.points || b.margin - a.margin);
     },
   };
 }
