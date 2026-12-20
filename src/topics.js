@@ -58,7 +58,7 @@ export function packEditor(player, T, redraw) {
     "";
   const [csv, image] = editor.querySelectorAll("input[type=file]");
   const error = editor.querySelector("[role=alert]");
-  let photo = player.pack?.[2]?.[4];
+  let photo = player.edit?.photo ?? player.pack?.[2]?.[4];
   csv.onchange = async () => {
     const file = csv.files[0];
     if (!file) return;
@@ -90,6 +90,7 @@ export function packEditor(player, T, redraw) {
         .drawImage(bitmap, 0, 0, canvas.width, canvas.height);
       bitmap.close();
       photo = canvas.toDataURL("image/jpeg", 0.8);
+      lines.dispatchEvent(new Event("input", { bubbles: true }));
       error.textContent = T("圖片已就緒", "Image ready");
     } catch {
       error.textContent = T(
@@ -101,7 +102,7 @@ export function packEditor(player, T, redraw) {
     }
   };
   editor.oninput = () => {
-    player.edit = { title: title.value, lines: lines.value };
+    player.edit = { title: title.value, lines: lines.value, photo };
   };
   const [save, remove] = editor.querySelectorAll("button");
   save.onclick = () => {

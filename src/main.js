@@ -137,6 +137,7 @@ function setupScreen() {
  <button data-action="single" aria-pressed="${!draft.event}">${T("單場對決", "Single duel")}</button>
  <button data-action="roundRobin" aria-pressed="${draft.event}">${T("三隊循環賽", "Three-team event")}</button></div>
  <h1>${draft.event ? T("循環賽設定", "Event setup") : T("對決設定", "Duel setup")}</h1>
+ ${draft.event ? `<label class="eventName">${T("活動名稱（選填）", "Event name (optional)")}<input id="eventName" maxlength="48"></label>` : ""}
  <div class="fields ${draft.event ? "multi" : ""}">${teamNames()
    .map(
      (
@@ -164,6 +165,7 @@ function setupScreen() {
   draft.names.forEach((n, i) => ($("side" + i).value = n));
   if (draft.event) {
     $("side2").value = draft.third;
+    $("eventName").value = draft.eventName ?? "";
     draft.players.forEach((v, i) => ($("players" + i).value = v));
   }
   $("seconds").value = draft.seconds;
@@ -186,6 +188,10 @@ function setupScreen() {
 }
 $("stage").addEventListener("input", ({ target }) => {
   if (!setup) return;
+  if (target.id === "eventName") {
+    draft.eventName = target.value;
+    return;
+  }
   if (target.closest("#options")) {
     draft[target.id] = target.checked;
     validate();
@@ -252,7 +258,7 @@ function showBoard() {
   );
   const label = (id) => `<bdi data-team="${id}"></bdi>`;
   $("stage").innerHTML = `<div class="board">
- <small>${T("循環賽", "ROUND ROBIN")} · ${results.length} / ${fixtures.length}</small>
+ <small>${draft.eventName ? literal(draft.eventName) + " · " : ""}${T("循環賽", "ROUND ROBIN")} · ${results.length} / ${fixtures.length}</small>
  <h1>${title}</h1>
  ${current ? "" : `<div class="champion">★ ${leaders.length > 1 ? T("並列冠軍", "Joint winners") : T("冠軍", "Champions")} · ${leaders.map((r) => label(r.id)).join(" / ")}</div>`}
  <div class="panels">
@@ -287,7 +293,8 @@ function showBoard() {
     ? btn(T("抽出三個主題", "Draw three topics"), "draw", "primary")
     : btn(T("分享戰績", "Share results"), "share") +
       btn(T("再戰", "Rematch"), "rematch", "primary") +
-      btn(T("重新分隊", "Edit teams"), "setup");
+      btn(T("重新分隊", "Edit teams"), "setup") +
+      btn(T("結束遊戲", "Finish"), "finish");
   bindText();
   $("status").textContent = title;
 }
@@ -296,7 +303,7 @@ let home = true,
 let pending,
   storageFailed = false,
   started = false;
-const initialDraft = draft;
+const initialDraft = { ...draft, eligible: new Set(packs) };
 function save() {
   if (
     practice ||
@@ -369,7 +376,8 @@ function render() {
     (practice
       ? btn(T("首頁", "Home"), "home")
       : setup
-        ? btn(T("國旗快玩", "Quick flags"), "flags")
+        ? btn(T("國旗快玩", "Quick flags"), "flags") +
+          btn(T("首頁", "Home"), "finish")
         : btn(T("設定", "Setup"), "setup") +
           (board ? "" : btn(T("重來", "Reset"), "reset"))) +
     btn(en ? "繁中" : "EN", "toggleLanguage");
@@ -424,7 +432,7 @@ function render() {
  ${phase === "show" || phase === "review" ? `<div class="answer">${phase === "show" ? "✓ " : ""}${literal(T(zh, english ?? zh))}</div>` : ""}</div>${side(1)}</article>`;
     if (practice)
       h += `<p>${phase === "review" ? T("核對答案，再選答對或答錯。", "Check the answer, then choose Correct or Incorrect.") : T("大聲回答，再按揭曉。", "Answer aloud, then press Reveal.")}</p>`;
-    if (phase === "ready") {
+    if (phase === "ready" && !practice) {
       const judge = draft.opponent
         ? T(
             "由對手判定，作答後按揭曉。",
@@ -456,6 +464,9 @@ function render() {
                 "primary",
               );
   }
+  if (!veto && !practice && !tournament && phase === "end")
+    f +=
+      btn(T("分享", "Share"), "share") + btn(T("結束遊戲", "Finish"), "finish");
   if (!veto && duel.canUndo && ["paused", "review", "end"].includes(phase))
     f += btn(T("復原判定", "Undo decision"), "undo");
   if (veto && draft.lifelines) {
@@ -471,10 +482,15 @@ function render() {
     draft.lobby.length
   ) {
     const idle = tournament.current.referee;
+    if (!draft.opponent && Object.keys(draft.loans ?? {}).length)
+      h += `<p>${T("另一位隊員留任裁判。", "The other player stays on referee duty.")}</p>`;
     tournament.current.sides.forEach((id, i) => {
       const loan = draft.loans?.[id];
       if (loan) h += `<p>${name(i)} + ${literal(loan)}</p>`;
-      else if (!draft.borrowed?.includes(id)) {
+      else if (
+        !draft.borrowed?.includes(id) &&
+        (draft.opponent || !Object.keys(draft.loans ?? {}).length)
+      ) {
         const available = draft.lobby
           .slice(idle * 2, idle * 2 + 2)
           .filter(
@@ -578,13 +594,13 @@ const actions = {
     (draft.borrowed ??= []).push(id);
     render();
   },
-  async share() {
+  async share(button) {
     const text = "Rally · " + $("stage").innerText;
     try {
       if (navigator.share) await navigator.share({ text });
       else {
         await navigator.clipboard.writeText(text);
-        $("actions").firstChild.textContent = T("已複製", "Copied");
+        button.textContent = T("已複製", "Copied");
       }
     } catch (e) {
       if (e.name !== "AbortError") prompt(T("複製戰績", "Copy results"), text);
@@ -597,8 +613,28 @@ const actions = {
   },
 
   guide() {
-    $("guide").scrollIntoView({ block: "center" });
-    $("guide").classList.toggle("highlight");
+    const help = $("help");
+    help.hidden = !help.hidden;
+    if (!help.hidden) help.scrollIntoView({ block: "center" });
+  },
+  finish() {
+    if (
+      !confirm(
+        T(
+          "結束並清除此遊戲與投稿？",
+          "Finish and clear this game and its submissions?",
+        ),
+      )
+    )
+      return;
+    started = false;
+    setup = false;
+    board = false;
+    veto = null;
+    tournament = null;
+    home = true;
+    duel = createDuel(packs[0]);
+    actions.discard();
   },
   home() {
     clearTimeout(delay);
@@ -624,7 +660,14 @@ const actions = {
   discard() {
     pending = null;
     started = false;
-    draft = initialDraft;
+    draft = {
+      ...initialDraft,
+      lobby: [],
+      extra: [],
+      names: [...defaults.names],
+      players: ["", "", ""],
+      eligible: new Set(packs),
+    };
     try {
       localStorage.removeItem(key);
     } catch {
@@ -664,6 +707,10 @@ const actions = {
     }
   },
   toggleLanguage() {
+    const details = Array.from(
+      document.querySelectorAll(".setup details[id][open]"),
+      (el) => el.id,
+    );
     const open = $("lobby")?.open;
     const editors = Array.from(
       document.querySelectorAll(".editor"),
@@ -672,6 +719,7 @@ const actions = {
     en = !en;
     render();
     if (open) $("lobby").open = true;
+    for (const id of details) if ($(id)) $(id).open = true;
     document
       .querySelectorAll(".editor")
       .forEach((el, i) => (el.open = editors[i]));

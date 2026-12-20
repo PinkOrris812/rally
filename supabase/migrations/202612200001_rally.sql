@@ -2,6 +2,15 @@
 create schema if not exists rally_private;
 revoke all on schema rally_private from public, anon, authenticated;
 
+create table rally_private.library (
+ id integer not null,
+ lang integer check(lang in (0,1)),
+ title text not null,
+ cards jsonb not null,
+ primary key(id,lang)
+);
+alter table rally_private.library enable row level security;
+
 create table rally_private.rooms (
  code text primary key default upper(left(replace(gen_random_uuid()::text,'-',''),8)),
  owner_id uuid not null,
@@ -52,10 +61,11 @@ declare
  card jsonb;
  chosen integer;
  list jsonb;
- decision text;
+ pack_title text;
  permitted boolean;
  stamp timestamptz;
 begin
+ if action is null then raise exception 'Missing action'; end if;
  if caller is null then raise exception 'Sign in required'; end if;
  if action='create' then
   delete from rooms where expires<=now();
@@ -82,16 +92,22 @@ begin
   return '{"closed":true}'::jsonb;
  end if;
  if action='submit' and not host and r.phase='lobby' then
-  submitted:=payload->'cards';
+  if payload ? 'nominate' then
+   select title,(select jsonb_agg(item order by random()) from jsonb_array_elements(cards) as q(item))
+   into pack_title,submitted from library where id=(payload->>'nominate')::int and lang=(payload->>'lang')::int;
+  else
+   submitted:=payload->'cards';
+   pack_title:=trim(payload->>'title');
+  end if;
   if coalesce(jsonb_array_length(submitted),0) not between 1 and 40
-    or nullif(trim(payload->>'title'),'') is null or length(submitted::text)>30000
+    or nullif(pack_title,'') is null or length(submitted::text)>30000
     or exists(select from jsonb_array_elements(submitted) c where
      jsonb_typeof(c)<>'array' or jsonb_array_length(c)<>2
      or coalesce(length(trim(c->>0)),0) not between 1 and 80
      or coalesce(length(trim(c->>1)),0) not between 1 and 80
      or jsonb_typeof(c->0)<>'string' or jsonb_typeof(c->1)<>'string')
     then raise exception 'Invalid submission';end if;
-  update players set cards=submitted,title=trim(payload->>'title') where room=r.code and uid=caller;
+  update players set cards=submitted,title=pack_title where room=r.code and uid=caller;
  elsif action='remove' and host and r.phase='lobby' then
   delete from players where room=r.code and seat=(payload->>'seat')::int;
  elsif action='lock' and host and r.phase='lobby' then

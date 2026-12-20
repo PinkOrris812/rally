@@ -25,7 +25,7 @@ Hostless play still needs human input. A shared keyboard or phone controls could
 - **Redraw** lets a side request a replacement topic. Decide whether it replaces a candidate, the entire draw or the final survivor. Define what happens when no alternative exists.
 - **Borrow a player** lets a side recruit a player from an idle team for this duel. Keep the original roster intact. Decide consent, priority for competing requests, referee eligibility and whether both sides can borrow.
 
-Neither lifeline is implemented yet. Usage limits and the activation window are open. Do not assume every game has three teams.
+In the local prototype each team can replace the last remaining candidate once per event on its veto turn if a spare pack exists. Each team may borrow a consenting idle player once per event before starting a duel. In referee mode the other idle player remains available to judge. The loan expires at the next draw.
 
 ## Current prototype behaviour
 
@@ -53,7 +53,7 @@ These defaults describe existing code and can change.
 
 Teams play A vs B, B vs C and C vs A. The first listed team vetoes and answers first. The idle team referees using the shared controls. Player lists are labels only. Each fixture starts a fresh topic draw from the same eligible pool. Topics and questions can repeat.
 
-Only Record result advances the schedule. The board counts wins, draws and losses in descending order of wins, retaining setup order for equal wins. No points or tie-breaks apply.
+Only Record result advances the schedule. The board awards three points for a win, one for a draw and zero for a loss. Equal points use cumulative remaining time minus opponents’ remaining time. Equal points and margins produce joint winners. Return fixtures reverse the sides for another three matches.
 
 ## Decisions before expanded tournament play
 

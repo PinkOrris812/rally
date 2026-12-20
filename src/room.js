@@ -1,3 +1,4 @@
+import { catalogue } from "./catalogue.js";
 import { createClient } from "@supabase/supabase-js";
 import QRCode from "qrcode";
 import { parsePack } from "./topics.js";
@@ -77,6 +78,13 @@ export function openRoom(T, leave) {
   const shuffle = node("input");
   shuffle.type = "checkbox";
   shuffle.checked = true;
+  const nomination = node("select");
+  nomination.setAttribute("aria-label", T("提名主題", "Nominate a topic"));
+  nomination.append(node("option", T("自訂題目", "Write questions")));
+  catalogue.forEach((pack) => nomination.append(node("option", T(...pack[0]))));
+  nomination.onchange = () => {
+    title.hidden = lines.hidden = nomination.selectedIndex > 0;
+  };
   const invite = node("canvas");
   function go() {
     body.replaceChildren(
@@ -155,6 +163,7 @@ export function openRoom(T, leave) {
         );
     } catch (error) {
       if (stopped) return;
+      if (error.message === "Room unavailable") current = null;
       if (!current) go();
       notice.textContent =
         error.message === "Room unavailable"
@@ -238,11 +247,17 @@ export function openRoom(T, leave) {
       } else {
         body.append(
           node("h2", T("投稿", "Your pack")),
+          nomination,
           title,
           lines,
           button(
             T("提交", "Submit"),
             () => {
+              if (nomination.selectedIndex > 0)
+                return send("submit", {
+                  nominate: nomination.selectedIndex - 1,
+                  lang: T(0, 1),
+                });
               const pack = parsePack(title.value, lines.value);
               if (!pack || pack.length > 42) {
                 notice.textContent = T(
