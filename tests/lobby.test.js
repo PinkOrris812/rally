@@ -36,3 +36,15 @@ test("packs move with authors, built-ins remain eligible and a draw can use six 
   assert.deepEqual(eligible(draft, [0, 1]), ["flags", ...pool.slice(1, 5)]);
   assert.deepEqual(pool[0][2], ["<em>", "<img>"]);
 });
+import { csvRows } from "../src/topics.js";
+import { catalogue } from "../src/catalogue.js";
+test("CSV preserves quoted commas and duplicate clues are refused", () => {
+  assert.equal(csvRows('Clue,Answer\n"Red, white",Blue'), "Red, white | Blue");
+  assert.throws(() => csvRows("one,two,three"));
+  assert.equal(parsePack("ABC", "x|y\nX|b"), null);
+  for (const pack of catalogue) {
+    assert.ok(pack.length >= 10);
+    for (const row of pack.slice(2))
+      assert.ok(row.length === 4 && row.every(Boolean));
+  }
+});

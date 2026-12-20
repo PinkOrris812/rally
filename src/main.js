@@ -1,3 +1,4 @@
+import { catalogueView } from "./catalogue.js";
 import { welcome } from "./home.js";
 import { encode, decode, key, library } from "./save.js";
 import { eligible } from "./topics.js";
@@ -23,6 +24,7 @@ let tournament,
   board = false;
 let draft = {
   lobby: [],
+  extra: [],
   activeOnly: false,
   nextId: 1,
   event: false,
@@ -49,6 +51,7 @@ function configuredDuel(pack) {
       ? tournament.current.sides.map((id) => tournament.teams[id].name)
       : teamNames(),
     seconds: Number(draft.seconds),
+    randomise: draft.randomise,
     opponent: draft.opponent,
   });
 }
@@ -150,7 +153,8 @@ function setupScreen() {
  <fieldset><legend>${T("可抽選的主題", "Eligible topics")}</legend>
  ${packs.map((pack, i) => `<label><input type="checkbox" data-pack="${i}" ${draft.eligible.has(pack) ? "checked" : ""}> ${T(...pack[0])}</label>`).join("")}
  <label><input type="checkbox" id="activeOnly" ${draft.activeOnly ? "checked" : ""}>${T("只用出賽隊員的投稿", "Playing teams’ submissions only")}</label>
- <div id="counts"></div>
+ ${draft.event ? `<label><input type="checkbox" id="idleOnly" ${draft.idleOnly ? "checked" : ""}>${T("僅用休息隊伍投稿", "Resting team’s submissions only")}</label>` : ""}
+ <label><input type="checkbox" id="randomise" ${draft.randomise ? "checked" : ""}>${T("隨機題序", "Shuffle questions")}</label><details id="catalogue"></details><div id="counts"></div>
  <div role="alert" id="topicsError"></div></fieldset>
  ${draft.event && draft.opponent ? T("每隊對戰兩次，由對手判定。", "Each team plays twice. Opponents judge.") : draft.event ? T("每隊對戰兩次，輪流擔任裁判。", "Each team plays twice and referees once.") : T("第一隊先淘汰主題並先答題。", "Side 1 vetoes first and answers first.")}
  </div>`;
@@ -160,6 +164,7 @@ function setupScreen() {
     draft.players.forEach((v, i) => ($("players" + i).value = v));
   }
   $("seconds").value = draft.seconds;
+  catalogueView($("catalogue"), draft, T, validate);
   renderLobby($("lobby"), draft, teamNames(), T, render, validate);
   if (draft.lobby.length && draft.event)
     draft.players.forEach((_, i) => {
@@ -178,12 +183,25 @@ function setupScreen() {
 }
 $("stage").addEventListener("input", ({ target }) => {
   if (!setup) return;
+  if (target.closest("#catalogue")) return;
+  if (target.id === "idleOnly") {
+    draft.idleOnly = target.checked;
+    if (target.checked) draft.activeOnly = $("activeOnly").checked = false;
+    validate();
+    return;
+  }
   if (target.closest("#lobby")) {
     validate();
     return;
   }
+  if (target.id === "randomise") {
+    draft.randomise = target.checked;
+    return;
+  }
   if (target.id === "activeOnly") {
     draft.activeOnly = target.checked;
+    if (target.checked && $("idleOnly"))
+      draft.idleOnly = $("idleOnly").checked = false;
     validate();
     return;
   }
@@ -370,10 +388,10 @@ function render() {
         ? btn(T("記錄賽果", "Record result"), "record", "primary")
         : btn(T("再玩一次", "Play again"), "reset", "primary");
   } else {
-    const [clue, zh, english] = questions[index];
+    const [clue, zh, english, translated, photo] = questions[index];
     h = `<small>${literal(T(...pack[0]).toUpperCase())} · ${index + 1} / ${questions.length}</small>
  <h1>${phase === "review" ? name(1 - duel.team) + T("，答案正確嗎？", ", was that correct?") : literal(T(...pack[1]))}</h1><article>${side(0)}
- <div class="card ${packs.includes(pack) ? "" : "written"}">${pack === packs[0] ? `<img alt="" src="${clue}.svg">` : literal(clue)}
+ <div class="card ${packs.includes(pack) ? "" : "written"}">${pack === packs[0] ? `<img alt="" src="${clue}.svg">` : photo ? `<img id="photo" alt="">` : literal(T(clue, translated ?? clue))}
  ${phase === "show" || phase === "review" ? `<div class="answer">${phase === "show" ? "✓ " : ""}${literal(T(zh, english ?? zh))}</div>` : ""}</div>${side(1)}</article>`;
     if (practice)
       h += `<p>${phase === "review" ? T("核對答案，再選答對或答錯。", "Check the answer, then choose Correct or Incorrect.") : T("大聲回答，再按揭曉。", "Answer aloud, then press Reveal.")}</p>`;
@@ -410,6 +428,11 @@ function render() {
               );
   }
   $("stage").innerHTML = h;
+  if ($("photo")) {
+    const data = questions[index][4];
+    if (typeof data === "string" && data.startsWith("data:image/jpeg;base64,"))
+      $("photo").src = data;
+  }
   $("actions").innerHTML = f;
   bindText();
   document
@@ -476,6 +499,7 @@ const actions = {
   },
   single() {
     draft.event = false;
+    draft.idleOnly = false;
     render();
   },
   roundRobin() {
@@ -566,8 +590,11 @@ const actions = {
     draft.lobby = [];
     draft.opponent = false;
     draft.event = false;
+    draft.idleOnly = false;
     draft.names = [...defaults.names];
     draft.seconds = String(defaults.seconds);
+    draft.randomise = false;
+    draft.extra = [];
     draft.eligible = new Set(packs);
     reset(packs[0]);
   },

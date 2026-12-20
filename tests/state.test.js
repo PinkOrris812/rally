@@ -98,3 +98,14 @@ test("late reveals cannot rescue a timeout", () => {
   assert.equal(d.phase, "end");
   assert.equal(d.winner, 1);
 });
+test("shuffle uses every question once and recovers the same order", (t) => {
+  t.mock.method(Math, "random", () => 0);
+  const d = createDuel(packs[0], {
+    seconds: 10,
+    names: ["A", "B"],
+    randomise: true,
+  });
+  assert.equal(d.questions[0][0], "jp");
+  assert.equal(new Set(d.questions).size, 8);
+  assert.deepEqual(createDuel(packs[0], undefined, d).questions, d.questions);
+});

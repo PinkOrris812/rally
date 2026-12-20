@@ -1,3 +1,4 @@
+import { catalogue } from "./catalogue.js";
 import { packs } from "./packs.js";
 import { createEvent } from "./event.js";
 import { createDuel, createVeto } from "./duel.js";
@@ -30,12 +31,16 @@ export function encode({ draft, en, setup, board, tournament, veto, duel }) {
             team: duel.team,
             time: duel.time,
             index: duel.index,
+            order: veto ? undefined : duel.order,
           }
         : null,
   });
 }
 export function library(draft) {
-  return packs.concat(draft.lobby.filter((p) => p.pack).map((p) => p.pack));
+  return packs.concat(
+    draft.lobby.filter((p) => p.pack).map((p) => p.pack),
+    catalogue,
+  );
 }
 export function decode(raw) {
   const { draft, en, setup, board, event, draw, duel: saved } = JSON.parse(raw);
@@ -46,6 +51,7 @@ export function decode(raw) {
     draft.players.length !== 3
   )
     throw Error("Invalid lobby");
+  draft.extra ??= [];
   draft.eligible = new Set(draft.eligible.map((i) => packs[i]).filter(Boolean));
   const all = library(draft);
   let tournament,

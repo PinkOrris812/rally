@@ -1,3 +1,4 @@
+import { shuffle } from "./lobby.js";
 export const defaults = { names: ["ATLAS", "NOVA"], seconds: 45 };
 export const penalty = 3;
 export const revealMs = 500;
@@ -29,10 +30,18 @@ export function createVeto(topics) {
 // Times are monotonic milliseconds. The caller owns scheduling and rendering.
 export function createDuel(
   pack,
-  { names, seconds, opponent = false } = defaults,
+  { names, seconds, opponent = false, randomise = false } = defaults,
   saved,
 ) {
-  const questions = pack.slice(2);
+  const order = saved?.order ?? pack.slice(2).map((_, i) => i + 2);
+  if (
+    order.length !== pack.length - 2 ||
+    new Set(order).size !== order.length ||
+    order.some((i) => !Number.isInteger(i) || i < 2 || i >= pack.length)
+  )
+    throw Error("Invalid question order");
+  if (!saved && randomise) shuffle(order);
+  const questions = order.map((i) => pack[i]);
   const duration = seconds * 1000;
   const time = [duration, duration];
   let phase = "ready",
@@ -93,6 +102,7 @@ export function createDuel(
     duration,
     time,
     questions,
+    order,
     get phase() {
       return phase;
     },

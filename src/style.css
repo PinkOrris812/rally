@@ -791,3 +791,24 @@ footer:empty {
     padding: 14px;
   }
 }
+#catalogue input[type="search"] {
+  width: 100%;
+  padding: 12px;
+  margin-top: 14px;
+  border: 0;
+  border-radius: 8px;
+}
+#catalogue > div > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+}
+#catalogue details {
+  margin: 4px;
+  padding: 8px;
+}
+#photo {
+  height: 100%;
+  object-fit: contain;
+  position: absolute;
+}
