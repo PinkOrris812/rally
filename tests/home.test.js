@@ -15,6 +15,11 @@ test("practice can finish without a timer callback and exit to quick play", asyn
   click("play");
   for (let i = 0; i < 3; i++) {
     click("reveal");
+    assert.equal(
+      document.querySelector("#actions button:last-child").dataset.action,
+      "accept",
+    );
+    if (i > 0) assert.ok(document.querySelector("#tools [data-action=undo]"));
     click("accept");
   }
   assert.match(document.body.textContent, /RESULT/);
