@@ -2,6 +2,7 @@ import { chromium } from "playwright-core";
 
 const browser = await chromium.launch({ channel: "chrome" });
 const button = (page, name) => page.getByRole("button", { name });
+const diagnostics = [];
 let stage = "loading Rally";
 try {
   const host = await browser.newPage();
@@ -10,10 +11,28 @@ try {
   });
   for (const page of [host, phone]) {
     page.setDefaultTimeout(15000);
-    page.on("response", (response) => {
+    page.on("requestfailed", (request) => {
+      if (request.resourceType() === "fetch") diagnostics.push("fetch failed");
+    });
+    page.on("response", async (response) => {
       const path = new URL(response.url()).pathname;
-      if (["/auth/v1/signup", "/rest/v1/rpc/rally_room"].includes(path))
-        console.log(path, response.status());
+      const operation = path.endsWith("/signup")
+        ? "signup"
+        : path.endsWith("/rally_room")
+          ? "room"
+          : null;
+      if (!operation) return;
+      diagnostics.push(operation + " " + response.status());
+      if (!response.ok()) {
+        const body = await response.json().catch(() => null);
+        const code = body?.error_code ?? body?.code;
+        if (
+          /^(PGRST[0-9]{3}|[0-9A-Z]{5}|anonymous_provider_disabled|signup_disabled|over_request_rate_limit|captcha_failed)$/.test(
+            String(code),
+          )
+        )
+          diagnostics.push(code);
+      }
     });
   }
   await host.goto("https://pinkorris812.github.io/rally/?check=" + Date.now());
@@ -45,7 +64,12 @@ try {
     await host.waitForURL((url) => !url.searchParams.has("room"));
   }
 } catch {
-  console.error("::error::Live check failed while " + stage);
+  console.error(
+    "::error::Live check failed while " +
+      stage +
+      " " +
+      diagnostics.slice(-8).join(", "),
+  );
   process.exitCode = 1;
 } finally {
   await browser.close();
