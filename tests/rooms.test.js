@@ -11,6 +11,7 @@ test("room roles, hidden answers, stale judgements and full schedule", async () 
     await db.exec(
       readFileSync("supabase/migrations/202612200001_rally.sql", "utf8"),
     );
+    await db.exec(readFileSync("supabase/seed.sql", "utf8"));
     await db.exec("set role authenticated");
     let code = "",
       v = -1;
@@ -61,6 +62,21 @@ test("room roles, hidden answers, stale judgements and full schedule", async () 
       assert.equal(r.results.length, i + 1);
     }
     assert.equal((await call(0, "read")).phase, "final");
+    await call(0, "close");
+    await call(0, "create", { mode: "referee" });
+    for (let i = 1; i <= 4; i++) {
+      await call(i, "join", { name: "Player " + i });
+      await call(i, "submit", { nominate: i, lang: 1 });
+    }
+    await call(0, "lock");
+    let pick = await call(0, "draw");
+    pick = await call(1, "veto", { seat: pick.choices[0] });
+    await call(3, "veto", { seat: pick.choices[0] });
+    const host = await call(0, "play");
+    assert.ok(host.answer);
+    assert.equal((await call(1, "read")).answer, null);
+    await assert.rejects(call(3, "correct"));
+    await call(0, "correct");
     await call(0, "close");
   } finally {
     await db.close();

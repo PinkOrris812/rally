@@ -886,3 +886,45 @@ section p button {
   margin-left: 12px;
   padding: 5px;
 }
+#guide b {
+  flex: none;
+  white-space: nowrap;
+}
+#help p {
+  max-width: none;
+  line-height: 1.6;
+}
+#help button {
+  padding: 12px;
+}
+.eventName input {
+  display: block;
+  width: 100%;
+  margin: 6px 0 14px;
+  background: #ffffff0d;
+  border: 1px solid #ffffff60;
+  border-radius: 8px;
+  color: white;
+  padding: 9px;
+}
+@media (max-width: 680px) {
+  .panels table {
+    table-layout: fixed;
+    width: 100%;
+    padding: 5px;
+  }
+  .panels th:first-child {
+    width: 34%;
+  }
+  .panels th:last-child {
+    width: 23%;
+  }
+  .panels th,
+  .panels td {
+    font-size: 12px;
+    padding: 8px 2px;
+  }
+  .panels td span {
+    white-space: normal;
+  }
+}

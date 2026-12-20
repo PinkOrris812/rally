@@ -6,7 +6,7 @@ Rally is a working title for a bilingual, in-person trivia game. A group shares 
 
 | Area | Requirement |
 | --- | --- |
-| Audience | A publicly available web app for groups, with in-person play first. The development repository remains private. |
+| Audience | A publicly available web app for groups, with in-person play first. The repository is public. |
 | Setup | Let organisers choose participants, team count, team size, matchups and whose topics can enter a draw. Offer compatible options with defaults. |
 | Competition | Two sides per duel, regardless of the number of entrants in the event. See [game rules](GAME_RULES.md). |
 | Content | Provide common topics such as fruits, vegetables and flags. Let players suggest a topic by name, upload their own pack or select an existing pack. |
@@ -21,12 +21,12 @@ Six friends each submit a topic before choosing a teammate. Three pairs play A v
 
 ## Baseline at handoff
 
-The repository runs a single-screen prototype with two named sides with a configurable clock, one operator, three sample packs (flags, arithmetic and missing letters), two languages and a duel result. It opens on flags. Setup lets the organiser select eligible packs and draw three for alternating vetoes. Player submissions can supplement or replace built-ins. One local game can be resumed in the same browser. No accounts, device sync, shared library or payments are implemented.
+The repository runs a single-screen prototype with two named sides with a configurable clock, one operator, three sample packs (flags, arithmetic and missing letters), two languages and a duel result. It opens on a bilingual landing page with practice, quick flags and custom setup. Setup lets the organiser select eligible packs and draw three for alternating vetoes. Player submissions can supplement or replace built-ins. One local game can be resumed in the same browser. The opt-in connected mode uses anonymous Supabase sessions and a seeded question library. It needs a configured project.
 
 ## Proposed delivery order
 
 1. **Configurable local duel.** Implemented for two side names, shared starting duration, eligible topics, draw, vetoes and result. Flags remains the quick start. Individual rosters belong to event setup.
-2. **Local event.** Three-team fixtures, optional roster notes, rotating referee teams, match history and standings are available locally. The optional lobby supports manual or shuffled pairs, player-owned text submissions and eligibility filtering. Lifelines remain open.
+2. **Local event.** Three-team fixtures, optional roster notes, rotating referee teams, match history and standings are available locally. The optional lobby supports manual or shuffled pairs, player-owned text submissions and eligibility filtering. Redraw and borrowing are optional local rules.
 3. **Content creation.** Make packs reusable across events. Review suggested titles, select existing content or import questions and images. Preview answers before play. Resolve storage, moderation and asset rights before sharing packs.
 4. **Connected play.** Explore optional phones for joining, private referee controls and player actions. Decide on persistence and identity before selecting a backend.
 
