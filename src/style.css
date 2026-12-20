@@ -850,3 +850,39 @@ section p button {
     }
   }
 }
+.remote {
+  display: grid;
+  gap: 12px;
+  text-align: center;
+}
+.remote canvas {
+  margin: auto;
+}
+.remote input:not([type="checkbox"]) {
+  padding: 12px;
+  font-size: 16px;
+  min-width: 0;
+}
+.remote button {
+  padding: 12px;
+}
+.remote h1,
+.remote h2,
+.remote p {
+  margin: 4px;
+}
+.remote b {
+  font: 36px score;
+  color: var(--a);
+}
+.remoteClue {
+  background: white;
+  color: var(--bg);
+  padding: 20px;
+  border-radius: 14px;
+  font-size: 26px;
+}
+.remote > div > button {
+  margin-left: 12px;
+  padding: 5px;
+}
