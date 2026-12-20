@@ -19,3 +19,5 @@ The database serialises decisions with a row lock, checks membership, turn and v
 Local-only controls include CSV and image editing, custom clocks, loans, redraws, undo, return legs and result sharing. Connected play uses fixed 45-second clocks, three-second penalties and one round. No payment or external analytics service is used.
 
 Run npm test to exercise the migration using PGlite, simulated authenticated identities and role checks. This does not test the hosted Auth service. GitHub Pages reads the same two public settings from repository Actions variables during a main build. Run Publish Rally after updating them.
+
+Include `[verify-room]` in a main push commit message to check the deployed site in Chrome after Pages publishes. This creates two anonymous Auth identities and closes the temporary room. The Auth identities remain until cleaned up separately.
